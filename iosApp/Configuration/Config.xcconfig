@@ -1,6 +1,6 @@
 TEAM_ID=
 
-PRODUCT_NAME=DHBW-Horb
+PRODUCT_NAME=Horb Studenten App
 PRODUCT_BUNDLE_IDENTIFIER=de.fampopprol.dhbwhorb.dhbw$(TEAM_ID)
 
 // The only place the Apple app (iOS, macOS and the widget) takes its version from: no target in

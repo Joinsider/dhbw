@@ -18,7 +18,7 @@
         <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22000.1" />
     </Dependencies>
     <Applications>
-        <Application Id="DHBWNEXT" Executable="VFS\ProgramFilesX64\dhbw-next\dhbw-next.exe" EntryPoint="Windows.FullTrustApplication">
+        <Application Id="DHBWNEXT" Executable="VFS\ProgramFilesX64\horb-studenten-app\horb-studenten-app.exe" EntryPoint="Windows.FullTrustApplication">
             <uap:VisualElements BackgroundColor="transparent" DisplayName="Horb Studenten App" Square150x150Logo="Assets\DHBWNEXT-Square150x150Logo.png" Square44x44Logo="Assets\DHBWNEXT-Square44x44Logo.png" Description="Horb Studenten App">
                 <uap:DefaultTile Wide310x150Logo="Assets\DHBWNEXT-Wide310x150Logo.png" Square310x310Logo="Assets\DHBWNEXT-Square310x310Logo.png" Square71x71Logo="Assets\DHBWNEXT-Square71x71Logo.png" />
             </uap:VisualElements>

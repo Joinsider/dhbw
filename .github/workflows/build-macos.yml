@@ -157,9 +157,9 @@ jobs:
               echo "::error::Config.xcconfig MARKETING_VERSION ($XC_VERSION) does not match the release ($RELEASE_VERSION)."
               exit 1
             fi
-            DMG_NAME="dhbw-student-app-v$RELEASE_VERSION.dmg"
+            DMG_NAME="horb-studenten-app-v$RELEASE_VERSION.dmg"
           else
-            DMG_NAME="dhbw-student-app-v$XC_VERSION-$(git rev-parse --short HEAD).dmg"
+            DMG_NAME="horb-studenten-app-v$XC_VERSION-$(git rev-parse --short HEAD).dmg"
           fi
 
           echo "Version $XC_VERSION ($XC_BUILD) -> $DMG_NAME"

@@ -22,7 +22,7 @@ You can find the current version under [Releases](https://github.com/Joinsider/d
 [<img height="80px" alt="Downlaod from Google Play" src="https://github.com/user-attachments/assets/0731327c-7867-4b7e-b981-e07f38071304" />](https://play.google.com/store/apps/details?id=de.fampopprol.dhbwhorb&pcampaignid=web_share)
 [<img src="./documentation/assets/izzyOnDroid.png" alt="Download from izzyOnDroid" height="80px">](https://apt.izzysoft.de/packages/de.fampopprol.dhbwhorb)
 [<img height="80px" alt="Download from Github Releases" src="https://github.com/user-attachments/assets/eb4410df-5e0a-4851-bf6b-6f951ffa2a9c" />](https://github.com/Joinsider/dhbw/releases)
-[<img alt="Download_on_the_App_Store" src="https://github.com/user-attachments/assets/84694c28-2d4d-43c8-9dd7-caaf0e562a83" />](https://apps.apple.com/de/app/dhbw-horb-studenten-app/id6775451278?l=de-DE)
+[<img alt="Download_on_the_App_Store" src="https://github.com/user-attachments/assets/84694c28-2d4d-43c8-9dd7-caaf0e562a83" />](https://apps.apple.com/de/app/id6775451278?l=de-DE)
 
 
 
@@ -45,7 +45,7 @@ You can download the app using your favorite AUR package manager e.g. `paru` or 
 ```shell
 yay -Syu
 
-yay -S dhbw-next
+yay -S horb-studenten-app-git
 ```
 
 To update the application run this command:
@@ -63,3 +63,9 @@ The Mac app is a native SwiftUI app for Apple Silicon Macs (macOS 26 or later). 
 macOS platform of the iOS app on the Mac App Store, and as a notarized `.dmg` on the
 [Releases](https://github.com/Joinsider/dhbw/releases) page. Details are in
 [documentation/macOS/README.md](documentation/macOS/README.md).
+
+With Homebrew:
+
+```shell
+brew install --cask joinsider/apps/horb-studenten-app
+```

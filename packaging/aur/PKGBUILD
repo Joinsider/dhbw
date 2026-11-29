@@ -1,5 +1,5 @@
 # Maintainer: Joinsider <public@joinside.de>
-pkgname=dhbw-next-git
+pkgname=horb-studenten-app-git
 pkgver=2.0.5
 pkgrel=1
 pkgdesc='Horb Studenten App - Desktop application for students in Horb using Dualis'
@@ -12,8 +12,11 @@ optdepends=(
     'kwallet: Secret Service backend for KDE Plasma'
 )
 makedepends=('java-environment=21' 'jdk21-openjdk' 'git')
-provides=('dhbw-next')
-conflicts=('dhbw-next')
+provides=('horb-studenten-app')
+# Up to 3.0.7 this package was dhbw-next-git. `replaces` lets pacman and the AUR helpers move
+# an existing installation over; `conflicts` keeps the two from being installed side by side.
+conflicts=('horb-studenten-app' 'dhbw-next' 'dhbw-next-git')
+replaces=('dhbw-next' 'dhbw-next-git')
 source=("${pkgname%-git}::git+https://github.com/Joinsider/dhbw.git")
 sha256sums=('SKIP')
 
@@ -40,8 +43,8 @@ build() {
 package() {
     cd "${srcdir}/${pkgname%-git}"
 
-    local app_dir="composeApp/build/compose/binaries/main-release/app/dhbw-horb-student-app"
-    local launcher_script="${app_dir}/bin/dhbw-horb-student-app"
+    local app_dir="composeApp/build/compose/binaries/main-release/app/horb-studenten-app"
+    local launcher_script="${app_dir}/bin/horb-studenten-app"
 
     if [ ! -f "${launcher_script}" ]; then
         echo "Error: Could not find generated application launcher."
@@ -49,7 +52,7 @@ package() {
         return 1
     fi
 
-    # Install the entire directory structure into /usr/share/java/dhbw-next/
+    # Install the entire directory structure into /usr/share/java/horb-studenten-app/
     install -d "${pkgdir}/usr/share/java/${pkgname%-git}/"
     cp -r "${app_dir}/." "${pkgdir}/usr/share/java/${pkgname%-git}/"
 
@@ -60,7 +63,7 @@ package() {
     install -d "${pkgdir}/usr/bin"
     install -Dm755 /dev/stdin "${pkgdir}/usr/bin/${pkgname%-git}" <<EOF
 #!/bin/bash
-exec /usr/share/java/${pkgname%-git}/bin/dhbw-horb-student-app "\$@"
+exec /usr/share/java/${pkgname%-git}/bin/horb-studenten-app "\$@"
 EOF
 
     # Install desktop file

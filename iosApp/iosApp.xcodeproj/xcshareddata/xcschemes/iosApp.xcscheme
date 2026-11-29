@@ -14,7 +14,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "7A0317B51F4E04B2CC20B4A4"
-               BuildableName = "DHBW-Horb.app"
+               BuildableName = "Horb Studenten App.app"
                BlueprintName = "iosApp"
                ReferencedContainer = "container:iosApp.xcodeproj">
             </BuildableReference>
@@ -43,7 +43,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "7A0317B51F4E04B2CC20B4A4"
-            BuildableName = "DHBW-Horb.app"
+            BuildableName = "Horb Studenten App.app"
             BlueprintName = "iosApp"
             ReferencedContainer = "container:iosApp.xcodeproj">
          </BuildableReference>

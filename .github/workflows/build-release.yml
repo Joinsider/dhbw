@@ -439,14 +439,14 @@ jobs:
         run: |
           ORIGINAL_DEB="${{ steps.find-deb.outputs.deb_file }}"
           echo "deb_renamed=$ORIGINAL_DEB" >> $GITHUB_OUTPUT
-          DEB_FILE=$(find composeApp/build/compose/binaries/main/deb -name "dhbw-*.deb" -type f)
+          DEB_FILE=$(find composeApp/build/compose/binaries/main/deb -name "horb-studenten-app_*.deb" -type f)
           if [ -z "$DEB_FILE" ]; then
             echo "Skipping DEB rename: file not found"
             exit 0
           fi
           VERSION="${{ needs.create-release.outputs.version }}"
           DEB_DIR=$(dirname "$DEB_FILE")
-          NEW_NAME="$DEB_DIR/dhbw-student-app-v$VERSION.deb"
+          NEW_NAME="$DEB_DIR/horb-studenten-app-v$VERSION.deb"
           mv "$DEB_FILE" "$NEW_NAME"
           echo "deb_renamed=$NEW_NAME" >> $GITHUB_OUTPUT
           echo "✅ Renamed DEB to $(basename $NEW_NAME)"
@@ -454,7 +454,7 @@ jobs:
       - name: Verify DEB metadata
         if: success()
         run: |
-          DEB_FILE=$(find composeApp/build/compose/binaries/main/deb -name "dhbw-student-app-v*.deb" -type f | head -n 1)
+          DEB_FILE=$(find composeApp/build/compose/binaries/main/deb -name "horb-studenten-app-v*.deb" -type f | head -n 1)
           if [ -f "$DEB_FILE" ]; then
             echo "DEB Control Info:"
             dpkg-deb -I "$DEB_FILE" | grep -E "Package:|Version:|Architecture:"
@@ -539,10 +539,10 @@ jobs:
           VERSION="${{ needs.create-release.outputs.version }}"
           ORIGINAL_APK="${{ steps.find-apk.outputs.apk_file }}"
           APK_DIR=$(dirname "$ORIGINAL_APK")
-          RENAMED_APK="$APK_DIR/dhbw-student-app-release-v$VERSION.apk"
+          RENAMED_APK="$APK_DIR/horb-studenten-app-release-v$VERSION.apk"
           cp "$ORIGINAL_APK" "$RENAMED_APK"
           echo "renamed_apk=$RENAMED_APK" >> $GITHUB_OUTPUT
-          echo "renamed_apk_name=dhbw-student-app-release-v$VERSION.apk" >> $GITHUB_OUTPUT
+          echo "renamed_apk_name=horb-studenten-app-release-v$VERSION.apk" >> $GITHUB_OUTPUT
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
@@ -613,7 +613,7 @@ jobs:
           VERSION="${{ needs.create-release.outputs.version }}"
           ORIGINAL_AAB="${{ steps.find-aab.outputs.aab_file }}"
           AAB_DIR=$(dirname "$ORIGINAL_AAB")
-          RENAMED_AAB="$AAB_DIR/dhbw-student-app-release-v$VERSION.aab"
+          RENAMED_AAB="$AAB_DIR/horb-studenten-app-release-v$VERSION.aab"
           cp "$ORIGINAL_AAB" "$RENAMED_AAB"
           echo "renamed_aab=$RENAMED_AAB" >> $GITHUB_OUTPUT
 
@@ -668,7 +668,7 @@ jobs:
           }
           $version = "${{ needs.create-release.outputs.version }}"
           $dir = $msi.Directory.FullName
-          $renamed = Join-Path $dir "dhbw-student-app-release-v$version.msi"
+          $renamed = Join-Path $dir "horb-studenten-app-release-v$version.msi"
           Copy-Item -Path $msi.FullName -Destination $renamed -Force
           "msi_path=$renamed" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Write-Host "MSI ready at: $renamed"
@@ -677,14 +677,14 @@ jobs:
         if: success()
         shell: pwsh
         run: |
-          $msi = Get-ChildItem -Path (Join-Path $env:GITHUB_WORKSPACE 'composeApp/build/compose/binaries/main/msi') -Filter 'dhbw-*.msi' -Recurse -File | Select-Object -First 1
+          $msi = Get-ChildItem -Path (Join-Path $env:GITHUB_WORKSPACE 'composeApp/build/compose/binaries/main/msi') -Filter 'horb-studenten-app-*.msi' -Recurse -File | Where-Object { $_.Name -notlike '*-release-*' } | Select-Object -First 1
           if (-not $msi) {
             Write-Host "Skipping MSI rename: file not found"
             exit 0
           }
           $version = "${{ needs.create-release.outputs.version }}"
           $dir = $msi.Directory.FullName
-          $newName = Join-Path $dir "dhbw-student-app-v$version.msi"
+          $newName = Join-Path $dir "horb-studenten-app-v$version.msi"
           Move-Item -Path $msi.FullName -Destination $newName -Force
           Write-Host "✅ Renamed MSI to $(Split-Path -Leaf $newName)"
 
