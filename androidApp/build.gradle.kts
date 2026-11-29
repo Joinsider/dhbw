@@ -27,6 +27,7 @@ kotlin {
 android {
     namespace = "de.fampopprol.dhbwhorb"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
     buildToolsVersion = "36.0.0"
 
     dependenciesInfo {
