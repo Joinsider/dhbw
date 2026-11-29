@@ -51,7 +51,7 @@
 		8FF88F92303B8E6B0004600A /* iosApp.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = iosApp.xcodeproj; sourceTree = "<group>"; };
 		8FF93E4C309386E800FEB915 /* iosApp.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = iosApp.xcodeproj; sourceTree = "<group>"; };
 		8FFC38EC30AED15700CC84BA /* iosApp.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = iosApp.xcodeproj; sourceTree = "<group>"; };
-		E3D9F0C275BF0BFDE5506549 /* DHBW-Horb.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "DHBW-Horb.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		E3D9F0C275BF0BFDE5506549 /* Horb Studenten App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Horb Studenten App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -118,7 +118,7 @@
 		02732170D33EF15886F07EC8 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				E3D9F0C275BF0BFDE5506549 /* DHBW-Horb.app */,
+				E3D9F0C275BF0BFDE5506549 /* Horb Studenten App.app */,
 				8FC8A4852F629DED005E3108 /* TimetableWidgetExtension.appex */,
 			);
 			name = Products;
@@ -238,7 +238,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = E3D9F0C275BF0BFDE5506549 /* DHBW-Horb.app */;
+			productReference = E3D9F0C275BF0BFDE5506549 /* Horb Studenten App.app */;
 			productType = "com.apple.product-type.application";
 		};
 		8FC8A4842F629DED005E3108 /* TimetableWidgetExtension */ = {

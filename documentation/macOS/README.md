@@ -10,15 +10,17 @@ is in [RUNNING_MACOS_GUIDE.md](RUNNING_MACOS_GUIDE.md); the Mac App Store steps 
   both. Steps: `MAC_APP_STORE_GUIDE.md`.
 - **GitHub release and Homebrew**: a Developer ID signed, notarized disk image built by
   `.github/workflows/build-macos.yml`. The release workflow calls it as its `build-dmg-macos` job;
-  the asset is `dhbw-student-app-v<version>.dmg` and the app inside is `DHBW-Horb.app`. Because the
+  the asset is `horb-studenten-app-v<version>.dmg` and the app inside is `Horb Studenten App.app` (called
+  `DHBW-Horb.app` up to 3.0.7). Because the
   image is notarized, the self-signing workaround that earlier releases required is no longer needed.
-  The Homebrew cask lives outside this repository and is not verified here.
+  The Homebrew cask is `horb-studenten-app` in `Joinsider/homebrew-apps` (formerly `dhbw-next`,
+  which the tap migrates); it lives outside this repository and is not verified here.
 
 ## Build job
 
 `build-macos.yml` runs on its own as well: Actions → "Build macOS App" → Run workflow builds the
 selected branch with the version in `iosApp/Configuration/Config.xcconfig` and keeps the DMG as
-the run artifact `dmg-macos` for 14 days, named `dhbw-student-app-v<version>-<commit>.dmg`. Nothing
+the run artifact `dmg-macos` for 14 days, named `horb-studenten-app-v<version>-<commit>.dmg`. Nothing
 is released. Called from the release workflow it builds the tag, fails if `Config.xcconfig` does
 not carry the release version, and hands the DMG to the release.
 
@@ -54,8 +56,8 @@ workflow attaches a build provenance attestation to every asset (`gh attestation
 `CODE_SIGNING_ALLOWED=NO`:
 
 ```bash
-packaging/macos/sign-app.sh DHBW-Horb.app "Developer ID Application: Johannes Popp (56T6W6Z755)" \
-  DHBW_Horb_Developer_ID.provisionprofile iosApp/iosApp/iosApp-macOS.entitlements
+packaging/macos/sign-app.sh "Horb Studenten App.app" "Developer ID Application: Johannes Popp (56T6W6Z755)" \
+  Horb_Studenten_App_Developer_ID.provisionprofile iosApp/iosApp/iosApp-macOS.entitlements
 ```
 
 Signing is manual because automatic signing needs an Apple Development certificate for the
@@ -114,7 +116,7 @@ Encoding and storing them with the GitHub CLI:
 ```bash
 base64 -i DeveloperID.p12 | gh secret set MACOS_DEVID_P12_BASE64 --env release-signing
 gh secret set MACOS_DEVID_P12_PASSWORD --env release-signing
-base64 -i DHBW_Horb_Developer_ID.provisionprofile | gh secret set MACOS_DEVID_PROFILE_BASE64 --env release-signing
+base64 -i Horb_Studenten_App_Developer_ID.provisionprofile | gh secret set MACOS_DEVID_PROFILE_BASE64 --env release-signing
 base64 -i AuthKey_XXXXXXXXXX.p8 | gh secret set ASC_KEY_P8_BASE64 --env release-signing
 gh secret set ASC_KEY_ID --env release-signing
 gh secret set ASC_ISSUER_ID --env release-signing

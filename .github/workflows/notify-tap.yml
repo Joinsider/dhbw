@@ -18,7 +18,7 @@ jobs:
         with:
           token: ${{ secrets.TAP_GITHUB_TOKEN }}
           repository: Joinsider/homebrew-apps
-          event-type: new-dhbw-release
+          event-type: new-horb-studenten-app-release
           client-payload: |
             {
               "version": "${{ github.event.release.tag_name || github.event.inputs.version }}"

@@ -78,7 +78,7 @@ jobs:
           
           # Copy the .deb into the pool under its Debian name, <package>_<version>_<arch>.deb.
           # `dpkg-scanpackages -a <arch>` selects files by that name, not by the control
-          # file: the release asset is called dhbw-student-app-v<version>.deb, and as long
+          # file: the release asset is called horb-studenten-app-v<version>.deb, and as long
           # as it was copied under that name the Packages index came out empty.
           for f in downloads/*.deb; do
             PKG=$(dpkg-deb -f "$f" Package)
@@ -90,6 +90,32 @@ jobs:
             fi
             cp "$f" "public/pool/main/${PKG}_${VER}_${ARCH}.deb"
             echo "Added pool/main/${PKG}_${VER}_${ARCH}.deb"
+
+            # Up to 3.0.7 the package was called dhbw-horb-student-app. apt never moves an
+            # installation to a package with a different name on its own, so the old name is
+            # published once more as an empty package that depends on the new one: `apt upgrade`
+            # replaces the old files with nothing and pulls in horb-studenten-app. Its version is
+            # the new one, which is always above the last real dhbw-horb-student-app.
+            if [ "$PKG" = "horb-studenten-app" ]; then
+              OLD=dhbw-horb-student-app
+              TRANS="$RUNNER_TEMP/$OLD"
+              rm -rf "$TRANS"
+              mkdir -p "$TRANS/DEBIAN"
+              {
+                echo "Package: $OLD"
+                echo "Version: $VER"
+                echo "Architecture: $ARCH"
+                echo "Maintainer: $(dpkg-deb -f "$f" Maintainer)"
+                echo "Depends: horb-studenten-app (>= $VER)"
+                echo "Section: oldlibs"
+                echo "Priority: optional"
+                echo "Description: transitional package for horb-studenten-app"
+                echo " The app is now packaged as horb-studenten-app. This empty package"
+                echo " moves existing installations over and can be removed afterwards."
+              } > "$TRANS/DEBIAN/control"
+              dpkg-deb --root-owner-group --build "$TRANS" "public/pool/main/${OLD}_${VER}_${ARCH}.deb"
+              echo "Added pool/main/${OLD}_${VER}_${ARCH}.deb (transitional)"
+            fi
           done
 
       - name: Install APT repository tools
@@ -191,14 +217,14 @@ jobs:
               <p>Add this repository to your Debian/Ubuntu system (AMD64 only):</p>
           
               <h2>Step 1: Add GPG Key</h2>
-              <pre>wget -O- https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pubkey.gpg | sudo gpg --dearmor -o /usr/share/keyrings/dhbw-next.gpg</pre>
+              <pre>wget -O- https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pubkey.gpg | sudo gpg --dearmor -o /usr/share/keyrings/horb-studenten-app.gpg</pre>
           
               <h2>Step 2: Add Repository</h2>
-              <pre>echo "deb [arch=amd64 signed-by=/usr/share/keyrings/dhbw-next.gpg] https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }} stable main" | sudo tee /etc/apt/sources.list.d/dhbw-next.list</pre>
+              <pre>echo "deb [arch=amd64 signed-by=/usr/share/keyrings/horb-studenten-app.gpg] https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }} stable main" | sudo tee /etc/apt/sources.list.d/horb-studenten-app.list</pre>
           
               <h2>Step 3: Install / Upgrade</h2>
               <pre>sudo apt update
-          sudo apt install dhbw-horb-student-app</pre>
+          sudo apt install horb-studenten-app</pre>
           
               <hr>
               <p><a href="pool/">Browse packages</a> | <a href="dists/">Browse distributions</a></p>

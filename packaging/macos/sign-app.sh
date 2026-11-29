@@ -7,8 +7,8 @@
 # and dependency run there. Signing happens on a fresh runner that runs only Apple's tools and this
 # script. It also works locally against the login keychain:
 #
-#   packaging/macos/sign-app.sh DHBW-Horb.app "Developer ID Application: … (56T6W6Z755)" \
-#     ~/Downloads/DHBW_Horb_Developer_ID.provisionprofile iosApp/iosApp/iosApp-macOS.entitlements
+#   packaging/macos/sign-app.sh "Horb Studenten App.app" "Developer ID Application: … (56T6W6Z755)" \
+#     ~/Downloads/Horb_Studenten_App_Developer_ID.provisionprofile iosApp/iosApp/iosApp-macOS.entitlements
 #
 # The entitlements are the source file from the project with $(AppIdentifierPrefix) expanded, plus
 # the application and team identifier that Xcode adds when it signs with a profile. A restricted

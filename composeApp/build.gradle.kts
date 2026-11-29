@@ -216,7 +216,10 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "dhbw-horb-student-app"
+            // The name users install: `apt install horb-studenten-app`, the MSI's install folder and
+            // the launcher. Up to 3.0.7 it was dhbw-horb-student-app; the apt repository publishes a
+            // transitional package under the old name (deploy-pages.yml) so existing installs move.
+            packageName = "horb-studenten-app"
             packageVersion = "3.0.7"
             // Avoid SSL trust chain issues in packaged apps caused by missing JDK modules.
             includeAllModules = true
@@ -236,6 +239,11 @@ compose.desktop {
 
             windows {
                 iconFile.set(project.file("icon.ico"))
+                // Pinned to what jpackage derived from the old package name
+                // (UUID.nameUUIDFromBytes("UpgradeCode/Unknown/dhbw-horb-student-app")), so the
+                // renamed MSI upgrades an installed dhbw-horb-student-app instead of sitting next
+                // to it. Never change it: a new value means Windows sees a different product.
+                upgradeUuid = "b819702f-ffb2-3218-9b81-f241f8f4683d"
             }
             linux {
                 iconFile.set(project.file("icon.png"))
@@ -307,7 +315,7 @@ kover {
 
 // Custom fat JAR task - simple and reliable
 val packageFatJar by tasks.registering(Jar::class) {
-    archiveBaseName.set("dhbw-horb-student-app")
+    archiveBaseName.set("horb-studenten-app")
     archiveVersion.set("3.0.7")
     archiveClassifier.set("all")
 
