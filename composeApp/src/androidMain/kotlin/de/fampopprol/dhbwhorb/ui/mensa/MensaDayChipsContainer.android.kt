@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
+@Suppress("UNUSED_PARAMETER", "kotlin:S1172")
 @Composable
 actual fun MensaDayChipsContainer(
     listState: LazyListState,

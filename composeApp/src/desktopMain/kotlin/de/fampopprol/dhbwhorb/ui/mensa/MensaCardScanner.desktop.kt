@@ -13,6 +13,7 @@ import de.fampopprol.dhbwhorb.domain.mensa.MensaCardError
 @Composable
 actual fun rememberNfcAvailability(): NfcAvailability = NfcAvailability.UNAVAILABLE
 
+@Suppress("UNUSED_PARAMETER", "kotlin:S1172")
 @Composable
 actual fun rememberMensaCardScanEffect(
     isScanning: Boolean,

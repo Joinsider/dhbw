@@ -11,6 +11,7 @@ import de.fampopprol.dhbwhorb.core.error.Outcome
 import de.fampopprol.dhbwhorb.data.dualis.demo.DemoDataProvider
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.SessionManager
 import de.fampopprol.dhbwhorb.data.mensa.OpenMensaApiClient
+import de.fampopprol.dhbwhorb.data.mensa.OpenMensaDayDto
 import de.fampopprol.dhbwhorb.data.mensa.OpenMensaMealDto
 import de.fampopprol.dhbwhorb.data.mensa.OpenMensaMealsResponse
 import de.fampopprol.dhbwhorb.data.mensa.toDomain
@@ -72,45 +73,59 @@ class MensaRepositoryImpl(
 
         return when (val result = apiClient.getDays()) {
             is Outcome.Ok -> {
-                val existingByDate = cachedRows.associateBy { it.dateIso }
-                val updatedEntities = result.value.map { dto ->
-                    val existing = existingByDate[dto.date]
-                    val keepMeals = existing != null && existing.isClosed == dto.closed
-                    MensaDayCacheEntity(
-                        dateIso = dto.date,
-                        isClosed = dto.closed,
-                        mealsJson = if (keepMeals) existing.mealsJson else null,
-                        fetchedAtTimestamp = if (keepMeals) existing.fetchedAtTimestamp else 0L,
-                        daysIndexFetchedAt = nowMs
-                    )
-                }
-                val cutoff = Instant.fromEpochMilliseconds(nowMs)
-                    .toLocalDateTime(TimeZone.currentSystemDefault())
-                    .date
-                    .plus(-RETENTION_DAYS, DateTimeUnit.DAY)
-                    .toString()
-
-                runCatching {
-                    dao.deleteBefore(cutoff)
-                    if (updatedEntities.isNotEmpty()) {
-                        dao.upsertDays(updatedEntities)
-                    }
-                }.onFailure { e ->
-                    Napier.w("Failed to cache mensa days: ${e.message}", e, tag = TAG)
-                }
-
+                val updatedEntities = buildUpdatedDayEntities(result.value, cachedRows, nowMs)
+                persistDaysIndex(updatedEntities, nowMs)
                 Outcome.Ok(updatedEntities.mapNotNull { it.toMensaDayOrNull() })
             }
 
             is Outcome.Err -> {
                 val fallbackDays = cachedRows.mapNotNull { it.toMensaDayOrNull() }
-                if (fallbackDays.isNotEmpty()) {
+                if (fallbackDays.isEmpty()) {
+                    result
+                } else {
                     Napier.w("Using cached mensa days after network failure: ${result.error}", tag = TAG)
                     Outcome.Ok(fallbackDays)
-                } else {
-                    result
                 }
             }
+        }
+    }
+
+    private fun buildUpdatedDayEntities(
+        dtos: List<OpenMensaDayDto>,
+        cachedRows: List<MensaDayCacheEntity>,
+        nowMs: Long
+    ): List<MensaDayCacheEntity> {
+        val existingByDate = cachedRows.associateBy { it.dateIso }
+        return dtos.map { dto ->
+            val existing = existingByDate[dto.date]
+            val keepMeals = existing != null && existing.isClosed == dto.closed
+            MensaDayCacheEntity(
+                dateIso = dto.date,
+                isClosed = dto.closed,
+                mealsJson = if (keepMeals) existing.mealsJson else null,
+                fetchedAtTimestamp = if (keepMeals) existing.fetchedAtTimestamp else 0L,
+                daysIndexFetchedAt = nowMs
+            )
+        }
+    }
+
+    private suspend fun persistDaysIndex(
+        entities: List<MensaDayCacheEntity>,
+        nowMs: Long
+    ) {
+        val cutoff = Instant.fromEpochMilliseconds(nowMs)
+            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .date
+            .plus(-RETENTION_DAYS, DateTimeUnit.DAY)
+            .toString()
+
+        runCatching {
+            dao.deleteBefore(cutoff)
+            if (entities.isNotEmpty()) {
+                dao.upsertDays(entities)
+            }
+        }.onFailure { e ->
+            Napier.w("Failed to cache mensa days: ${e.message}", e, tag = TAG)
         }
     }
 

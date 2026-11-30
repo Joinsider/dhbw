@@ -11,8 +11,11 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class InterCardProtocolTest {
 
@@ -193,5 +196,130 @@ class InterCardProtocolTest {
         assertEquals("15,49 €", formatMilliEuro(15485))
         assertEquals("0,00 €", formatMilliEuro(0))
         assertEquals("-1,20 €", formatMilliEuro(-1200))
+    }
+
+    @Test
+    fun wrapDesfireApdu_withoutData_buildsFiveByteApdu() {
+        assertContentEquals(
+            byteArrayOf(0x90.toByte(), 0x60, 0x00, 0x00, 0x00),
+            InterCardProtocol.wrapDesfireApdu(0x60, data = null)
+        )
+    }
+
+    @Test
+    fun desfireResponse_fromRawResponseAndEquality_coverEdgeCases() {
+        assertNull(InterCardProtocol.DesfireResponse.fromRawResponse(byteArrayOf()))
+        assertNull(InterCardProtocol.DesfireResponse.fromRawResponse(byteArrayOf(0x91.toByte())))
+
+        val a = InterCardProtocol.DesfireResponse.fromRawResponse(
+            byteArrayOf(0x01, 0x02, 0x91.toByte(), 0x00)
+        )!!
+        val b = InterCardProtocol.DesfireResponse(byteArrayOf(0x01, 0x02), 0x91, 0x00)
+        val diffPayload = InterCardProtocol.DesfireResponse(byteArrayOf(0x01, 0x03), 0x91, 0x00)
+        val diffSw1 = InterCardProtocol.DesfireResponse(byteArrayOf(0x01, 0x02), 0x90, 0x00)
+        val diffSw2 = InterCardProtocol.DesfireResponse(byteArrayOf(0x01, 0x02), 0x91, 0xAE)
+
+        assertTrue(a.isOk)
+        assertTrue(a == a)
+        assertEquals(a, b)
+        assertEquals(a.hashCode(), b.hashCode())
+        assertFalse(a.equals("not a response"))
+        assertNotEquals(a, diffPayload)
+        assertNotEquals(a, diffSw1)
+        assertNotEquals(a, diffSw2)
+        assertFalse(diffSw1.isOk)
+    }
+
+    @Test
+    fun parseUid_capsAtEightBytes_andParsersHandleWrongSw1OrTruncatedSettings() {
+        val tenBytes = ByteArray(10) { (it + 1).toByte() }
+        val eightBytes = ByteArray(8) { (it + 1).toByte() }
+        assertEquals(InterCardProtocol.parseUid(eightBytes), InterCardProtocol.parseUid(tenBytes))
+
+        // sw1 != 0x91 with sw2 == 0x00
+        assertNull(
+            InterCardProtocol.parseBalanceResponse(
+                InterCardProtocol.DesfireResponse(byteArrayOf(1, 2, 3, 4), 0x90, 0x00)
+            )
+        )
+
+        // Too short (< 14 bytes) file settings payload
+        assertNull(
+            InterCardProtocol.parseLastTransactionResponse(
+                InterCardProtocol.DesfireResponse(ByteArray(13), 0x91, 0x00)
+            )
+        )
+        assertNull(
+            InterCardProtocol.parseLastTransactionResponse(
+                InterCardProtocol.DesfireResponse(ByteArray(16), 0x90, 0x00)
+            )
+        )
+    }
+
+    @Test
+    fun readCard_andBuildBalance_handleTruncatedAndFailingResponses() = runTest {
+        // Select returns < 2 bytes -> NotSupportedCard
+        val shortSelect = InterCardProtocol.readCard(
+            byteArrayOf(0x01),
+            InterCardProtocol.CardTransceiver { byteArrayOf(0x91.toByte()) },
+            now
+        )
+        assertIs<MensaCardError.NotSupportedCard>(assertIs<MensaCardReadResult.Failure>(shortSelect).error)
+
+        // Value returns < 2 bytes -> ReadFailed
+        val shortValue = InterCardProtocol.readCard(
+            byteArrayOf(0x01),
+            InterCardProtocol.CardTransceiver { apdu ->
+                if (apdu.contentEquals(InterCardProtocol.selectApplicationApdu())) {
+                    byteArrayOf(0x91.toByte(), 0x00)
+                } else {
+                    byteArrayOf(0x00)
+                }
+            },
+            now
+        )
+        assertIs<MensaCardError.ReadFailed>(assertIs<MensaCardReadResult.Failure>(shortValue).error)
+
+        // Value returns error status -> ReadFailed
+        val badValueStatus = InterCardProtocol.readCard(
+            byteArrayOf(0x01),
+            InterCardProtocol.CardTransceiver { apdu ->
+                if (apdu.contentEquals(InterCardProtocol.selectApplicationApdu())) {
+                    byteArrayOf(0x91.toByte(), 0x00)
+                } else {
+                    byteArrayOf(0x91.toByte(), 0xAE.toByte())
+                }
+            },
+            now
+        )
+        assertIs<MensaCardError.ReadFailed>(assertIs<MensaCardReadResult.Failure>(badValueStatus).error)
+
+        // FileSettings throws -> still returns balance with null lastTransaction
+        val throwingSettings = InterCardProtocol.readCard(
+            byteArrayOf(0x01),
+            InterCardProtocol.CardTransceiver { apdu ->
+                when {
+                    apdu.contentEquals(InterCardProtocol.selectApplicationApdu()) ->
+                        byteArrayOf(0x91.toByte(), 0x00)
+                    apdu.contentEquals(InterCardProtocol.getValueApdu()) ->
+                        byteArrayOf(0x78, 0x3C, 0x00, 0x00, 0x91.toByte(), 0x00)
+                    else -> throw IllegalStateException("settings read aborted")
+                }
+            },
+            now
+        )
+        val ok = assertIs<MensaCardReadResult.Success>(throwingSettings)
+        assertEquals(15480, ok.balance.balanceMilliEuro)
+        assertNull(ok.balance.lastTransactionMilliEuro)
+
+        // buildBalanceFromResponses direct check: non-OK select and null settings
+        val rejected = InterCardProtocol.buildBalanceFromResponses(
+            uid = byteArrayOf(0x01),
+            selectResponse = InterCardProtocol.DesfireResponse(byteArrayOf(), 0x6A, 0x82),
+            valueResponse = InterCardProtocol.DesfireResponse(byteArrayOf(1, 0, 0, 0), 0x91, 0x00),
+            fileSettingsResponse = null,
+            now = now
+        )
+        assertIs<MensaCardError.NotSupportedCard>(assertIs<MensaCardReadResult.Failure>(rejected).error)
     }
 }

@@ -32,6 +32,8 @@ import kotlin.time.ExperimentalTime
  */
 object DemoDataProvider {
 
+    private const val ALLERGEN_MILK = "Milch und Laktose"
+
     /**
      * Generate demo lecture events for a given week.
      * Creates a realistic timetable with various subjects and timings.
@@ -695,7 +697,7 @@ object DemoDataProvider {
                 category = "Hauptgericht",
                 prices = MensaMealPrice(students = 4.50, employees = 7.50, others = 8.00),
                 dietTags = listOf(MensaDietTag.VEGETARIAN),
-                allergens = listOf("Weizen", "Dinkel", "Ei", "Milch und Laktose"),
+                allergens = listOf("Weizen", "Dinkel", "Ei", ALLERGEN_MILK),
                 nutritionInfo = "Nährwerte pro 100 g\nBrennwert: 774,9 kJ / 185,0 kcal\nFett: 9,2 g\nKohlenhydrate: 17,4 g\nEiweiß: 7,9 g"
             ),
             MensaMeal(
@@ -704,7 +706,7 @@ object DemoDataProvider {
                 category = "Hauptgericht",
                 prices = MensaMealPrice(students = 4.70, employees = 7.70, others = 8.20),
                 dietTags = listOf(MensaDietTag.POULTRY),
-                allergens = listOf("Milch und Laktose", "Sellerie"),
+                allergens = listOf(ALLERGEN_MILK, "Sellerie"),
                 nutritionInfo = null
             ),
             MensaMeal(
@@ -722,7 +724,7 @@ object DemoDataProvider {
                 category = "Dessert",
                 prices = MensaMealPrice(students = 1.09, employees = 1.49, others = 1.89),
                 dietTags = listOf(MensaDietTag.VEGETARIAN),
-                allergens = listOf("Milch und Laktose", "mit Farbstoffen"),
+                allergens = listOf(ALLERGEN_MILK, "mit Farbstoffen"),
                 nutritionInfo = null
             )
         )

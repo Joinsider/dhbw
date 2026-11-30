@@ -18,9 +18,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OpenMensaApiClientTest {
@@ -101,5 +104,74 @@ class OpenMensaApiClientTest {
         })
         val err = assertIs<Outcome.Err>(OpenMensaApiClient(client).getDays())
         assertIs<AppError.Parse>(err.error)
+    }
+
+    @Test
+    fun getDays_andGetMeals_coverSuccessAndMalformedMealsAndNetworkExceptions() = runTest {
+        val daysClient = HttpClient(MockEngine {
+            respond(
+                content = """[{"date":"2026-11-30","closed":false},{"date":"2026-12-05","closed":true}]""",
+                status = HttpStatusCode.OK,
+                headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            )
+        })
+        val daysOk = assertIs<Outcome.Ok<List<OpenMensaDayDto>>>(OpenMensaApiClient(daysClient).getDays())
+        assertEquals(2, daysOk.value.size)
+        assertTrue(daysOk.value[1].closed)
+
+        val badMealsClient = HttpClient(MockEngine {
+            respond("{bad", HttpStatusCode.OK)
+        })
+        val mealsParseErr = assertIs<Outcome.Err>(
+            OpenMensaApiClient(badMealsClient).getMeals(LocalDate(2026, 11, 30))
+        )
+        assertIs<AppError.Parse>(mealsParseErr.error)
+
+        val ioClient = HttpClient(MockEngine {
+            throw IOException("network down")
+        })
+        assertIs<AppError.Offline>(assertIs<Outcome.Err>(OpenMensaApiClient(ioClient).getDays()).error)
+        assertIs<AppError.Offline>(
+            assertIs<Outcome.Err>(OpenMensaApiClient(ioClient).getMeals(LocalDate(2026, 11, 30))).error
+        )
+    }
+
+    @Test
+    fun noteParserAndDtos_handleAllDietTagsBlankNotesNutritionAndDefaults() {
+        val parsed = OpenMensaNoteParser.parse(
+            listOf(
+                "",
+                "   ",
+                "vegan",
+                "Vegetarisch",
+                "geflügel",
+                "Schwein",
+                "RIND",
+                "Fisch",
+                "Gluten",
+                "Nährwerte pro 100 g\u2003\nEiweiß: 5 g",
+                "Line 1\n\nLine 2"
+            )
+        )
+        assertEquals(MensaDietTag.entries, parsed.dietTags)
+        assertEquals(listOf("Gluten"), parsed.allergens)
+        assertEquals(
+            "Nährwerte pro 100 g\nEiweiß: 5 g\n\nLine 1\nLine 2",
+            parsed.nutritionInfo
+        )
+
+        val emptyParsed = OpenMensaNoteParser.parse(listOf("  ", "\n"))
+        assertTrue(emptyParsed.dietTags.isEmpty())
+        assertTrue(emptyParsed.allergens.isEmpty())
+        assertNull(emptyParsed.nutritionInfo)
+
+        // Default values in DTOs when optional fields omitted
+        val minimalDto = Json.decodeFromString<OpenMensaMealDto>("""{"id":1,"name":"Test"}""")
+        assertEquals("", minimalDto.category)
+        assertEquals(OpenMensaPricesDto(), minimalDto.prices)
+        assertTrue(minimalDto.notes.isEmpty())
+
+        val pricesDto = OpenMensaPricesDto(students = 2.0, employees = 4.0, pupils = 2.5, others = 5.0)
+        assertEquals(2.5, pricesDto.pupils)
     }
 }

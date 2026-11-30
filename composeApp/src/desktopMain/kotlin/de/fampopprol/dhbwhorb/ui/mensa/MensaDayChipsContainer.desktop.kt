@@ -19,11 +19,14 @@ import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -40,65 +43,8 @@ actual fun MensaDayChipsContainer(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .pointerInput(listState) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (event.type == PointerEventType.Scroll &&
-                                (listState.canScrollForward || listState.canScrollBackward)
-                            ) {
-                                val delta = event.changes.firstOrNull()?.scrollDelta
-                                if (delta != null) {
-                                    val primary = if (abs(delta.x) > abs(delta.y)) delta.x else delta.y
-                                    if (primary != 0f) {
-                                        scope.launch { listState.scrollBy(primary * 60f) }
-                                        event.changes.forEach { it.consume() }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                .pointerInput(listState) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(
-                            requireUnconsumed = false,
-                            pass = PointerEventPass.Initial
-                        )
-                        var totalDragX = 0f
-                        var dragging = false
-                        val touchSlop = viewConfiguration.touchSlop
-
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull { it.id == down.id }
-                                ?: event.changes.firstOrNull()
-                                ?: break
-
-                            if (!change.pressed) {
-                                if (dragging) {
-                                    change.consume()
-                                }
-                                break
-                            }
-
-                            val dx = change.positionChange().x
-                            if (!dragging) {
-                                totalDragX += dx
-                                if (abs(totalDragX) > touchSlop) {
-                                    dragging = true
-                                    scope.launch { listState.scrollBy(-totalDragX) }
-                                    change.consume()
-                                }
-                            } else if (dx != 0f) {
-                                scope.launch { listState.scrollBy(-dx) }
-                                change.consume()
-                            } else {
-                                change.consume()
-                            }
-                        }
-                    }
-                }
+                .horizontalWheelScroll(listState, scope)
+                .horizontalMouseDrag(listState, scope)
         ) {
             content()
         }
@@ -112,4 +58,85 @@ actual fun MensaDayChipsContainer(
             )
         }
     }
+}
+
+private fun Modifier.horizontalWheelScroll(
+    listState: LazyListState,
+    scope: CoroutineScope
+): Modifier = pointerInput(listState) {
+    awaitPointerEventScope {
+        handleWheelScrollLoop(listState, scope)
+    }
+}
+
+private suspend fun AwaitPointerEventScope.handleWheelScrollLoop(
+    listState: LazyListState,
+    scope: CoroutineScope
+) {
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        val scrollable = listState.canScrollForward || listState.canScrollBackward
+        if (event.type != PointerEventType.Scroll || !scrollable) continue
+        val delta = event.changes.firstOrNull()?.scrollDelta ?: continue
+        val primary = if (abs(delta.x) > abs(delta.y)) delta.x else delta.y
+        if (primary != 0f) {
+            scope.launch { listState.scrollBy(primary * 60f) }
+            event.changes.forEach { it.consume() }
+        }
+    }
+}
+
+private fun Modifier.horizontalMouseDrag(
+    listState: LazyListState,
+    scope: CoroutineScope
+): Modifier = pointerInput(listState) {
+    awaitEachGesture {
+        trackHorizontalDrag(listState, scope)
+    }
+}
+
+private suspend fun AwaitPointerEventScope.trackHorizontalDrag(
+    listState: LazyListState,
+    scope: CoroutineScope
+) {
+    val down = awaitFirstDown(
+        requireUnconsumed = false,
+        pass = PointerEventPass.Initial
+    )
+    var totalDragX = 0f
+    var dragging = false
+    val touchSlop = viewConfiguration.touchSlop
+
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        val change = event.changes.firstOrNull { it.id == down.id }
+            ?: event.changes.firstOrNull()
+            ?: break
+
+        if (!change.pressed) {
+            if (dragging) change.consume()
+            break
+        }
+
+        val dx = change.positionChange().x
+        totalDragX += dx
+        if (!dragging && abs(totalDragX) > touchSlop) {
+            dragging = true
+            scrollAndConsume(listState, scope, totalDragX, change)
+        } else if (dragging) {
+            scrollAndConsume(listState, scope, dx, change)
+        }
+    }
+}
+
+private fun scrollAndConsume(
+    listState: LazyListState,
+    scope: CoroutineScope,
+    dx: Float,
+    change: PointerInputChange
+) {
+    if (dx != 0f) {
+        scope.launch { listState.scrollBy(-dx) }
+    }
+    change.consume()
 }
