@@ -14,6 +14,7 @@ import de.fampopprol.dhbwhorb.data.storage.credentials.CredentialsStorageProvide
 import de.fampopprol.dhbwhorb.data.storage.database.AppDatabase
 import de.fampopprol.dhbwhorb.domain.model.Session
 import de.fampopprol.dhbwhorb.domain.repository.AuthRepository
+import de.fampopprol.dhbwhorb.domain.repository.MensaCardRepository
 import io.github.aakira.napier.Napier
 
 /**
@@ -23,7 +24,8 @@ class AuthRepositoryImpl(
     private val authenticationService: AuthenticationService,
     private val reAuthenticator: ReAuthenticator,
     private val credentialsProvider: CredentialsStorageProvider,
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    private val mensaCardRepository: MensaCardRepository? = null
 ) : AuthRepository {
 
     private companion object {
@@ -71,6 +73,7 @@ class AuthRepositoryImpl(
 
     private suspend fun clearCachedData(): Outcome.Err? = try {
         database.clearAllData()
+        mensaCardRepository?.clearBalance()
         null
     } catch (e: Exception) {
         Napier.e("Could not clear cached data: ${e.message}", e, tag = TAG)

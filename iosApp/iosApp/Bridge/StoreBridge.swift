@@ -56,3 +56,9 @@ extension SettingsStoreBridge: StoreBridge {
     typealias Intent = any SettingsIntent
     typealias Effect = any SettingsEffect
 }
+
+extension MensaStoreBridge: StoreBridge {
+    typealias State = MensaState
+    typealias Intent = any MensaIntent
+    typealias Effect = any MensaEffect
+}

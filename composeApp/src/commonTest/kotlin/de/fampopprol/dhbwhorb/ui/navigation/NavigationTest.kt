@@ -163,6 +163,7 @@ class NavigationTest {
         for (item in listOf(
             BottomNavItem.GRADES,
             BottomNavItem.DOCUMENTS,
+            BottomNavItem.MENSA,
             BottomNavItem.SETTINGS,
             BottomNavItem.TIMETABLE,
         )) {

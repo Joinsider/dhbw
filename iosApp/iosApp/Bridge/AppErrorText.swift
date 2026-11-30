@@ -38,4 +38,41 @@ extension AppError {
             return String(localized: "error.unknown")
         }
     }
+
+    var mensaUserMessage: String {
+        switch self {
+        case is AppErrorOffline:
+            return String(localized: "error.offline")
+        case let http as AppErrorHttp:
+            return String(format: String(localized: "mensa.error.server"), Int(http.code))
+        case is AppErrorParse:
+            return String(localized: "mensa.error.unreadable")
+        case is AppErrorStorage:
+            return String(localized: "error.storage")
+        default:
+            return String(localized: "error.unknown")
+        }
+    }
+}
+
+extension MensaCardError {
+
+    var userMessage: String {
+        switch self {
+        case is MensaCardErrorNfcUnavailable:
+            return String(localized: "mensaCard.error.unavailable")
+        case is MensaCardErrorNfcDisabled:
+            return String(localized: "mensaCard.error.disabled")
+        case is MensaCardErrorCancelled:
+            return String(localized: "mensaCard.error.cancelled")
+        case is MensaCardErrorNotSupportedCard:
+            return String(localized: "mensaCard.error.notSupported")
+        case is MensaCardErrorTagLost:
+            return String(localized: "mensaCard.error.tagLost")
+        case let readFailed as MensaCardErrorReadFailed:
+            return String(format: String(localized: "mensaCard.error.readFailed"), readFailed.hint)
+        default:
+            return String(localized: "error.unknown")
+        }
+    }
 }

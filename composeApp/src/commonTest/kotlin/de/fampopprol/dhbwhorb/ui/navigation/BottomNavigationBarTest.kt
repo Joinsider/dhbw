@@ -9,6 +9,7 @@ package de.fampopprol.dhbwhorb.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -32,10 +33,11 @@ class BottomNavigationBarTest {
     @Test
     fun bottomNavItem_hasCorrectEnumValues() {
         val values = BottomNavItem.entries
-        assertEquals(4, values.size, "Should have exactly 4 navigation items")
+        assertEquals(5, values.size, "Should have exactly 5 navigation items")
         assertTrue(values.contains(BottomNavItem.TIMETABLE))
         assertTrue(values.contains(BottomNavItem.GRADES))
         assertTrue(values.contains(BottomNavItem.DOCUMENTS))
+        assertTrue(values.contains(BottomNavItem.MENSA))
         assertTrue(values.contains(BottomNavItem.SETTINGS))
     }
 
@@ -44,6 +46,7 @@ class BottomNavigationBarTest {
         assertEquals(Icons.Default.DateRange, BottomNavItem.TIMETABLE.icon)
         assertEquals(Icons.Default.Star, BottomNavItem.GRADES.icon)
         assertEquals(Icons.Default.Description, BottomNavItem.DOCUMENTS.icon)
+        assertEquals(Icons.Default.Restaurant, BottomNavItem.MENSA.icon)
         assertEquals(Icons.Default.Settings, BottomNavItem.SETTINGS.icon)
     }
 

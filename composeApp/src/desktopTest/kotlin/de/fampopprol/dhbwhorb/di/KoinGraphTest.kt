@@ -25,6 +25,8 @@ import de.fampopprol.dhbwhorb.data.storage.preferences.ThemePreferences
 import de.fampopprol.dhbwhorb.domain.repository.AuthRepository
 import de.fampopprol.dhbwhorb.domain.repository.DocumentRepository
 import de.fampopprol.dhbwhorb.domain.repository.GradeRepository
+import de.fampopprol.dhbwhorb.domain.repository.MensaCardRepository
+import de.fampopprol.dhbwhorb.domain.repository.MensaRepository
 import de.fampopprol.dhbwhorb.domain.repository.PreferencesRepository
 import de.fampopprol.dhbwhorb.domain.repository.SessionRepository
 import de.fampopprol.dhbwhorb.domain.repository.TimetableRepository
@@ -119,6 +121,8 @@ class KoinGraphTest {
             assertNotNull(koin.get<GradeRepository>())
             assertNotNull(koin.get<DocumentRepository>())
             assertNotNull(koin.get<PreferencesRepository>())
+            assertNotNull(koin.get<MensaRepository>())
+            assertNotNull(koin.get<MensaCardRepository>())
 
             assertNotNull(koin.get<LoginWithCredentials>())
             assertNotNull(koin.get<Logout>())
@@ -190,7 +194,12 @@ class KoinGraphTest {
             de.fampopprol.dhbwhorb.domain.usecase.ComputeGpa::class,
             de.fampopprol.dhbwhorb.domain.usecase.ListDocuments::class,
             de.fampopprol.dhbwhorb.domain.usecase.DownloadDocument::class,
-            de.fampopprol.dhbwhorb.domain.usecase.PurgeExpiredDocuments::class
+            de.fampopprol.dhbwhorb.domain.usecase.PurgeExpiredDocuments::class,
+            de.fampopprol.dhbwhorb.domain.usecase.GetMensaDays::class,
+            de.fampopprol.dhbwhorb.domain.usecase.GetMensaDayPlan::class,
+            de.fampopprol.dhbwhorb.domain.usecase.GetLastMensaCardBalance::class,
+            de.fampopprol.dhbwhorb.domain.usecase.SaveMensaCardBalance::class,
+            de.fampopprol.dhbwhorb.domain.usecase.ClearMensaCardBalance::class
         )
     }
 }

@@ -34,6 +34,9 @@ sealed interface Route {
     data object Documents : Route
 
     @Serializable
+    data object Mensa : Route
+
+    @Serializable
     data object Settings : Route
 }
 
@@ -45,6 +48,7 @@ fun Route.toNavItem(): BottomNavItem = when (this) {
     is Route.Timetable -> BottomNavItem.TIMETABLE
     is Route.Grades -> BottomNavItem.GRADES
     Route.Documents -> BottomNavItem.DOCUMENTS
+    Route.Mensa -> BottomNavItem.MENSA
     Route.Settings -> BottomNavItem.SETTINGS
 }
 
@@ -53,5 +57,6 @@ fun BottomNavItem.toRoute(): Route = when (this) {
     BottomNavItem.TIMETABLE -> Route.Timetable()
     BottomNavItem.GRADES -> Route.Grades
     BottomNavItem.DOCUMENTS -> Route.Documents
+    BottomNavItem.MENSA -> Route.Mensa
     BottomNavItem.SETTINGS -> Route.Settings
 }

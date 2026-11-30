@@ -68,6 +68,11 @@ sonar {
                 // tests aren't part of the CI gate. Not a gap to close with more tests — it would
                 // mean reversing that policy.
                 "composeApp/src/androidMain/kotlin/de/fampopprol/dhbwhorb/ui/settings/NotificationPermission.android.kt",
+                // Same Android-only Compose UI test exclusion policy applies to the Android NFC
+                // scanner and Android chips wrapper (no instrumented UI tests in the CI gate;
+                // shared protocol/rendering logic is measured in :domain, :presentation, and commonMain).
+                "composeApp/src/androidMain/kotlin/de/fampopprol/dhbwhorb/ui/mensa/MensaCardScanner.android.kt",
+                "composeApp/src/androidMain/kotlin/de/fampopprol/dhbwhorb/ui/mensa/MensaDayChipsContainer.android.kt",
                 // The Android app's framework entry points: the Activity, the Application, the Koin
                 // module that needs an Android Context, and the Glance widget (its receiver, layouts,
                 // theme and WorkManager sync). Each runs only inside an Android runtime — Glance

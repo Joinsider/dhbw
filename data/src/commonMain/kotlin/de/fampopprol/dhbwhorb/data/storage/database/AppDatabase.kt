@@ -15,10 +15,12 @@ import de.fampopprol.dhbwhorb.data.storage.database.entities.grades.GradeEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.grades.GradeCacheMetadata
 import de.fampopprol.dhbwhorb.data.storage.database.converters.DateTimeConverter
 import de.fampopprol.dhbwhorb.data.storage.database.dao.SyncMetadataDao
+import de.fampopprol.dhbwhorb.data.storage.database.dao.mensa.MensaDayCacheDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureLecturerCrossRefDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureEventDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LecturerDao
 import de.fampopprol.dhbwhorb.data.storage.database.entities.SyncMetadataEntity
+import de.fampopprol.dhbwhorb.data.storage.database.entities.mensa.MensaDayCacheEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureLecturerCrossRef
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureEventEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LecturerEntity
@@ -31,7 +33,8 @@ import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LecturerE
         LectureEventEntity::class,
         LecturerEntity::class,
         LectureLecturerCrossRef::class,
-        SyncMetadataEntity::class
+        SyncMetadataEntity::class,
+        MensaDayCacheEntity::class
     ],
     version = APP_DATABASE_VERSION,
     exportSchema = true
@@ -47,6 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun lecturerDao(): LecturerDao
     abstract fun lectureLecturerCrossRefDao(): LectureLecturerCrossRefDao
     abstract fun syncMetadataDao(): SyncMetadataDao
+    abstract fun mensaDayCacheDao(): MensaDayCacheDao
 
     /**
      * Clear all data from the database.
@@ -61,6 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
         gradeCacheMetadataDao().deleteAll()
         cachedDocumentDao().deleteAll()
         syncMetadataDao().clearAllSyncMetadata()
+        mensaDayCacheDao().deleteAll()
     }
 }
 

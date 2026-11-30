@@ -6,6 +6,12 @@
 	<array>
 		<string>de.fampopprol.dhbwhorb.lecture-monitor</string>
 	</array>
+	<key>NFCReaderUsageDescription</key>
+	<string>NFC is used to read the balance from your DHBW campus card.</string>
+	<key>com.apple.developer.nfc.readersession.iso7816.select-identifiers</key>
+	<array>
+		<string>D2760000850100</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
