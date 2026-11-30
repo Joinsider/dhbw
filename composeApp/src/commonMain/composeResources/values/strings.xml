@@ -135,12 +135,12 @@
 
 
     <!-- Navigation Drawer -->
-    <string name="nav_timetable">Timetable</string>
+    <string name="nav_timetable">Schedule</string>
     <string name="nav_exams">Exams</string>
     <string name="nav_grades">Grades</string>
-    <string name="nav_documents">Documents</string>
+    <string name="nav_documents">Docs</string>
     <string name="nav_mensa">Mensa</string>
-    <string name="nav_settings">Settings</string>
+    <string name="nav_settings">More</string>
 
     <!-- Documents Page -->
     <string name="documents">Documents</string>

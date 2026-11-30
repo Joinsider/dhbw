@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import de.fampopprol.dhbwhorb.resources.Res
 import de.fampopprol.dhbwhorb.resources.nav_documents
 import de.fampopprol.dhbwhorb.resources.nav_grades
@@ -74,7 +75,12 @@ fun BottomNavigationBar(
                     )
                 },
                 label = {
-                    Text(text = getNavText(item))
+                    Text(
+                        text = getNavText(item),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             )
         }

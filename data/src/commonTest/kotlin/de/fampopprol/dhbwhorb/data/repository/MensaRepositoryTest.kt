@@ -115,4 +115,40 @@ class MensaRepositoryTest {
         assertTrue(days.value.isNotEmpty())
         assertTrue(plan.value.meals.isNotEmpty())
     }
+
+    @Test
+    fun getDayPlan_preservesClosedStatusWhenOpenMensaReturnsEmptyArray() = runTest {
+        val saturday = LocalDate(2026, 12, 5)
+        val client = HttpClient(MockEngine { request ->
+            val path = request.url.encodedPath
+            if (path.endsWith("/days")) {
+                respond(
+                    content = """[{"date":"2026-12-05","closed":true}]""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                )
+            } else {
+                respond(
+                    content = "[]",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                )
+            }
+        })
+        val repo = MensaRepositoryImpl(
+            apiClient = OpenMensaApiClient(client),
+            dao = InMemoryMensaDayCacheDao(),
+            sessionManager = SessionManager(FakeSecureStorage())
+        )
+
+        val initialDays = assertIs<Outcome.Ok<List<MensaDay>>>(repo.getAvailableDays())
+        assertTrue(initialDays.value.single().isClosed)
+
+        val plan = assertIs<Outcome.Ok<MensaDayPlan>>(repo.getDayPlan(saturday))
+        assertTrue(plan.value.isClosed)
+        assertTrue(plan.value.meals.isEmpty())
+
+        val cachedDays = assertIs<Outcome.Ok<List<MensaDay>>>(repo.getAvailableDays())
+        assertTrue(cachedDays.value.single().isClosed)
+    }
 }

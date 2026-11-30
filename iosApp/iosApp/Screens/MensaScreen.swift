@@ -196,35 +196,55 @@ struct MensaScreen: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel("mensa.nextDay")
             }
+            .listRowSeparator(.hidden)
 
             if !state.availableDays.isEmpty {
+                #if os(macOS)
+                HorizontalDragScrollView {
+                    dayChipsRow
+                        .padding(.vertical, 4)
+                }
+                .frame(height: 44)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+                #else
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(state.availableDays, id: \.date) { day in
-                            let isSelected = day.date == state.selectedDate
-                            Button {
-                                model.mensa.dispatch(MensaIntentSelectDate(date: day.date))
-                            } label: {
-                                Text(day.date.chipLabelText)
-                                    .font(.subheadline.weight(isSelected ? .semibold : .regular))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(
-                                        Capsule()
-                                            .fill(isSelected ? accentChoice.accent : Color.secondary.opacity(0.14))
-                                    )
-                                    .foregroundStyle(
-                                        isSelected
-                                            ? Color.white
-                                            : (day.isClosed ? Color.secondary.opacity(0.6) : Color.primary)
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    dayChipsRow
+                        .padding(.vertical, 4)
                 }
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                #endif
+            }
+        }
+    }
+
+    private var dayChipsRow: some View {
+        HStack(spacing: 8) {
+            ForEach(state.availableDays, id: \.date) { day in
+                let isSelected = day.date == state.selectedDate
+                let cachedPlan = state.dayPlans[day.date]
+                let isUnavailable = day.isClosed || (cachedPlan?.isClosed == true) || (cachedPlan?.meals.isEmpty == true)
+                Button {
+                    model.mensa.dispatch(MensaIntentSelectDate(date: day.date))
+                } label: {
+                    Text(day.date.chipLabelText)
+                        .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(
+                                    isSelected
+                                        ? accentChoice.accent
+                                        : Color.secondary.opacity(isUnavailable ? 0.06 : 0.16)
+                                )
+                        )
+                        .foregroundStyle(
+                            isSelected
+                                ? Color.white
+                                : (isUnavailable ? Color.secondary.opacity(0.5) : Color.primary)
+                        )
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -232,6 +252,8 @@ struct MensaScreen: View {
     @ViewBuilder
     private var planContentSections: some View {
         let plan = state.currentPlan
+        let isClosedDay = plan?.isClosed == true ||
+            state.availableDays.first(where: { $0.date == state.selectedDate })?.isClosed == true
         if (state.isLoadingDays || state.isLoadingPlan) && plan == nil {
             Section {
                 HStack {
@@ -259,13 +281,15 @@ struct MensaScreen: View {
                 }
                 .padding(.vertical, 4)
             }
-        } else if plan?.isClosed == true {
+        } else if isClosedDay {
             Section {
                 ContentUnavailableView(
                     "mensa.closedTitle",
                     systemImage: "fork.knife.circle",
                     description: Text("mensa.closedDescription")
                 )
+                .frame(maxWidth: .infinity, minHeight: 220, alignment: .center)
+                .listRowSeparator(.hidden)
             }
         } else if let plan, plan.meals.isEmpty {
             Section {
@@ -273,6 +297,8 @@ struct MensaScreen: View {
                     "mensa.noMeals",
                     systemImage: "fork.knife"
                 )
+                .frame(maxWidth: .infinity, minHeight: 220, alignment: .center)
+                .listRowSeparator(.hidden)
             }
         } else {
             ForEach(state.groupedMeals, id: \.category) { group in

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -60,6 +61,7 @@ import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.data.helpers.TimeHelper
 import de.fampopprol.dhbwhorb.domain.mensa.MensaConstants
 import de.fampopprol.dhbwhorb.domain.mensa.MensaDay
+import de.fampopprol.dhbwhorb.domain.mensa.MensaDayPlan
 import de.fampopprol.dhbwhorb.presentation.mensa.MensaIntent
 import de.fampopprol.dhbwhorb.presentation.mensa.MensaState
 import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
@@ -77,6 +79,7 @@ import de.fampopprol.dhbwhorb.resources.mensa_title
 import de.fampopprol.dhbwhorb.resources.mensa_today
 import de.fampopprol.dhbwhorb.resources.retry
 import de.fampopprol.dhbwhorb.ui.mensa.MensaCardBanner
+import de.fampopprol.dhbwhorb.ui.mensa.MensaDayChipsContainer
 import de.fampopprol.dhbwhorb.ui.mensa.MensaMealCard
 import de.fampopprol.dhbwhorb.ui.mensa.NfcAvailability
 import de.fampopprol.dhbwhorb.ui.mensa.rememberMensaCardScanEffect
@@ -198,6 +201,7 @@ internal fun MensaContent(
                 MensaDaySelector(
                     selectedDate = uiState.selectedDate,
                     availableDays = uiState.availableDays,
+                    dayPlans = uiState.dayPlans,
                     onSelectDate = { onIntent(MensaIntent.SelectDate(it)) },
                     onPreviousDay = { onIntent(MensaIntent.PreviousDay) },
                     onNextDay = { onIntent(MensaIntent.NextDay) },
@@ -308,6 +312,7 @@ internal fun MensaContent(
 private fun MensaDaySelector(
     selectedDate: LocalDate,
     availableDays: List<MensaDay>,
+    dayPlans: Map<LocalDate, MensaDayPlan> = emptyMap(),
     onSelectDate: (LocalDate) -> Unit,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,
@@ -356,29 +361,40 @@ private fun MensaDaySelector(
         }
 
         if (availableDays.isNotEmpty()) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            val listState = rememberLazyListState()
+            MensaDayChipsContainer(
+                listState = listState,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                items(
-                    items = availableDays,
-                    key = { day -> day.date.toString() }
-                ) { day ->
-                    val dayShort = getDayName(day.date.dayOfWeek, short = true)
-                    val dateLabel = formatShortDate(day.date)
-                    FilterChip(
-                        selected = day.date == selectedDate,
-                        onClick = { onSelectDate(day.date) },
-                        label = {
-                            Text(
-                                text = "$dayShort $dateLabel",
-                                color = if (day.isClosed && day.date != selectedDate) {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                }
-                            )
-                        }
-                    )
+                LazyRow(
+                    state = listState,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(
+                        items = availableDays,
+                        key = { day -> day.date.toString() }
+                    ) { day ->
+                        val dayShort = getDayName(day.date.dayOfWeek, short = true)
+                        val dateLabel = formatShortDate(day.date)
+                        val cachedPlan = dayPlans[day.date]
+                        val isUnavailable = day.isClosed ||
+                            cachedPlan?.isClosed == true ||
+                            cachedPlan?.meals?.isEmpty() == true
+                        FilterChip(
+                            selected = day.date == selectedDate,
+                            onClick = { onSelectDate(day.date) },
+                            label = {
+                                Text(
+                                    text = "$dayShort $dateLabel",
+                                    color = if (isUnavailable && day.date != selectedDate) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                            }
+                        )
+                    }
                 }
             }
         }

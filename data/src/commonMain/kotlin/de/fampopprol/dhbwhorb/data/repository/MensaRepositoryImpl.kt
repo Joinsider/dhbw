@@ -137,13 +137,16 @@ class MensaRepositoryImpl(
         return when (val result = apiClient.getMeals(date)) {
             is Outcome.Ok -> {
                 val entity = when (val payload = result.value) {
-                    is OpenMensaMealsResponse.Meals -> MensaDayCacheEntity(
-                        dateIso = dateIso,
-                        isClosed = false,
-                        mealsJson = json.encodeToString(payload.items),
-                        fetchedAtTimestamp = nowMs,
-                        daysIndexFetchedAt = cached?.daysIndexFetchedAt ?: 0L
-                    )
+                    is OpenMensaMealsResponse.Meals -> {
+                        val isClosed = payload.items.isEmpty() && (cached?.isClosed == true)
+                        MensaDayCacheEntity(
+                            dateIso = dateIso,
+                            isClosed = isClosed,
+                            mealsJson = json.encodeToString(payload.items),
+                            fetchedAtTimestamp = nowMs,
+                            daysIndexFetchedAt = cached?.daysIndexFetchedAt ?: 0L
+                        )
+                    }
 
                     OpenMensaMealsResponse.NotAvailable -> MensaDayCacheEntity(
                         dateIso = dateIso,
@@ -160,7 +163,7 @@ class MensaRepositoryImpl(
                 val plan = when (val payload = result.value) {
                     is OpenMensaMealsResponse.Meals -> MensaDayPlan(
                         date = date,
-                        isClosed = false,
+                        isClosed = entity.isClosed,
                         meals = payload.items.map { it.toDomain() },
                         fetchedAt = epochMsToLocalDateTime(nowMs)
                     )

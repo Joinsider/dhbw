@@ -133,12 +133,12 @@
     <string name="december_short">Dez</string>
 
     <!-- Navigation -->
-    <string name="nav_timetable">Stundenplan</string>
+    <string name="nav_timetable">Plan</string>
     <string name="nav_exams">Prüfungen</string>
     <string name="nav_grades">Noten</string>
-    <string name="nav_documents">Dokumente</string>
+    <string name="nav_documents">Docs</string>
     <string name="nav_mensa">Mensa</string>
-    <string name="nav_settings">Einstellungen</string>
+    <string name="nav_settings">Mehr</string>
 
     <!-- Documents Page -->
     <string name="documents">Dokumente</string>

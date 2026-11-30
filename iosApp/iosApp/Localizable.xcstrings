@@ -2219,13 +2219,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dokumente"
+            "value" : "Docs"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Documents"
+            "value" : "Docs"
           }
         }
       }
@@ -2270,13 +2270,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einstellungen"
+            "value" : "Mehr"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Settings"
+            "value" : "More"
           }
         }
       }
@@ -2287,13 +2287,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stundenplan"
+            "value" : "Plan"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Timetable"
+            "value" : "Schedule"
           }
         }
       }
