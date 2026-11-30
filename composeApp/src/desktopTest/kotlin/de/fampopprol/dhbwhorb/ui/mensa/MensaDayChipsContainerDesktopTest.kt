@@ -87,8 +87,10 @@ class MensaDayChipsContainerDesktopTest {
         val beforeDragOffset = capturedListState.firstVisibleItemScrollOffset
         val clicksBeforeDrag = clickedIndices.size
         onNodeWithTag("chipsContainer").performMouseInput {
-            press(Offset(260f, 20f))
-            moveBy(Offset(-140f, 0f))
+            moveTo(Offset(260f, 20f))
+            press()
+            moveBy(Offset(-50f, 0f))
+            moveBy(Offset(-90f, 0f))
             release()
         }
         waitForIdle()
@@ -100,7 +102,9 @@ class MensaDayChipsContainerDesktopTest {
 
         // Short click without drag triggers chip click
         onNodeWithTag("chipsContainer").performMouseInput {
-            click(Offset(40f, 20f))
+            moveTo(Offset(40f, 20f))
+            press()
+            release()
         }
         waitForIdle()
         assertEquals(clicksBeforeDrag + 1, clickedIndices.size)

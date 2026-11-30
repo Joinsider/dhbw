@@ -8,6 +8,10 @@ package de.fampopprol.dhbwhorb.ui.mensa
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -124,6 +128,7 @@ class MensaComponentsTest {
         var clearDesc = ""
 
         setContent {
+            var scanning by remember { mutableStateOf(false) }
             scanLabel = stringResource(Res.string.mensa_card_scan)
             cancelLabel = stringResource(Res.string.cancel)
             clearDesc = stringResource(Res.string.mensa_card_clear)
@@ -135,10 +140,16 @@ class MensaComponentsTest {
                     lastTransactionMilliEuro = 2990,
                     scannedAt = LocalDateTime(2026, 11, 30, 9, 5)
                 ),
-                isScanning = true,
+                isScanning = scanning,
                 cardError = MensaCardError.TagLost,
-                onStartScan = { started++ },
-                onCancelScan = { cancelled++ },
+                onStartScan = {
+                    started++
+                    scanning = true
+                },
+                onCancelScan = {
+                    cancelled++
+                    scanning = false
+                },
                 onClearBalance = { cleared++ },
                 onOpenNfcSettings = null
             )
@@ -149,6 +160,7 @@ class MensaComponentsTest {
         onNodeWithText("12,34 €").assertIsDisplayed()
         onNodeWithContentDescription(clearDesc).performClick()
         onNodeWithText(scanLabel).performClick()
+        waitForIdle()
         onNodeWithText(cancelLabel).performClick()
         waitForIdle()
 
