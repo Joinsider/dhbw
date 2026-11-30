@@ -239,10 +239,10 @@ compose.desktop {
 
             windows {
                 iconFile.set(project.file("icon.ico"))
-                // Pinned to what jpackage derived from the old package name
-                // (UUID.nameUUIDFromBytes("UpgradeCode/Unknown/dhbw-horb-student-app")), so the
-                // renamed MSI upgrades an installed dhbw-horb-student-app instead of sitting next
-                // to it. Never change it: a new value means Windows sees a different product.
+                // The UpgradeCode the 3.0.7 MSI carries (read from the released MSI; jpackage had
+                // derived it from vendor "Unknown" and the old package name dhbw-horb-student-app).
+                // Pinned so the renamed MSI upgrades an installed dhbw-horb-student-app instead of
+                // sitting next to it. Never change it: a new value means a different product.
                 upgradeUuid = "b819702f-ffb2-3218-9b81-f241f8f4683d"
             }
             linux {

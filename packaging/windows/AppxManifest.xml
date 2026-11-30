@@ -1,30 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reference copy of the manifest the MSIX Packaging Tool writes for the Microsoft Store package,
+  taken from 3.0.7 and updated for the rename. The tool generates the real one from
+  msix-template.xml; this file is what to compare it against before uploading (see README.md).
+-->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap uap10 rescap">
-    <!--Package created by MSIX Packaging Tool version: 1.2024.405.0-->
-    <Identity Name="joinside.DHBWHorbStudentenApp" Publisher="CN=6F75537E-0624-47E2-84F0-733B3E4F5E69" Version="1.0.6.0" ProcessorArchitecture="x64" />
-    <Properties>
-        <DisplayName>Horb Studenten App</DisplayName>
-        <PublisherDisplayName>joinside</PublisherDisplayName>
-        <Description>Horb Studenten App</Description>
-        <Logo>Assets\StoreLogo.png</Logo>
-        <uap10:PackageIntegrity>
-            <uap10:Content Enforcement="on" />
-        </uap10:PackageIntegrity>
-    </Properties>
-    <Resources>
-        <Resource Language="en-us" />
-    </Resources>
-    <Dependencies>
-        <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22000.1" />
-    </Dependencies>
-    <Applications>
-        <Application Id="DHBWNEXT" Executable="VFS\ProgramFilesX64\horb-studenten-app\horb-studenten-app.exe" EntryPoint="Windows.FullTrustApplication">
-            <uap:VisualElements BackgroundColor="transparent" DisplayName="Horb Studenten App" Square150x150Logo="Assets\DHBWNEXT-Square150x150Logo.png" Square44x44Logo="Assets\DHBWNEXT-Square44x44Logo.png" Description="Horb Studenten App">
-                <uap:DefaultTile Wide310x150Logo="Assets\DHBWNEXT-Wide310x150Logo.png" Square310x310Logo="Assets\DHBWNEXT-Square310x310Logo.png" Square71x71Logo="Assets\DHBWNEXT-Square71x71Logo.png" />
-            </uap:VisualElements>
-        </Application>
-    </Applications>
-    <Capabilities>
-        <rescap:Capability Name="runFullTrust" />
-    </Capabilities>
+  <!-- Identity Name is reserved in Partner Center: changing it makes a new Store product. -->
+  <Identity Name="joinside.DHBWHorbStudentenApp" Publisher="CN=6F75537E-0624-47E2-84F0-733B3E4F5E69" Version="3.0.7.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <!-- Must be one of the product names reserved in Partner Center, or the submission is rejected. -->
+    <DisplayName>Horb Studenten App</DisplayName>
+    <PublisherDisplayName>joinside</PublisherDisplayName>
+    <Description>Horb Studenten App</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:PackageIntegrity>
+      <uap10:Content Enforcement="on" />
+    </uap10:PackageIntegrity>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22000.1" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <!--
+      Keep Id="DHBWHORBSTUDENTAPP": it is part of the app's user model ID, which pinned Start and
+      taskbar entries and notification settings hang on. The tool derives a new one from the
+      renamed executable (HORBSTUDENTENAPP); change it back in the manifest editor. The logo file
+      names follow the Id and are never shown.
+    -->
+    <Application Id="DHBWHORBSTUDENTAPP" Executable="VFS\ProgramFilesX64\horb-studenten-app\horb-studenten-app.exe" EntryPoint="Windows.FullTrustApplication">
+      <!-- The tool fills this from the executable name; this is the name in Start and the taskbar. -->
+      <uap:VisualElements BackgroundColor="transparent" DisplayName="Horb Studenten App" Square150x150Logo="Assets\DHBWHORBSTUDENTAPP-Square150x150Logo.png" Square44x44Logo="Assets\DHBWHORBSTUDENTAPP-Square44x44Logo.png" Description="Horb Studenten App">
+        <uap:DefaultTile Wide310x150Logo="Assets\DHBWHORBSTUDENTAPP-Wide310x150Logo.png" Square310x310Logo="Assets\DHBWHORBSTUDENTAPP-Square310x310Logo.png" Square71x71Logo="Assets\DHBWHORBSTUDENTAPP-Square71x71Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
 </Package>
