@@ -23,6 +23,7 @@ final class AppModel {
     let timetable: StoreBox<TimetableStoreBridge>
     let grades: StoreBox<GradesStoreBridge>
     let documents: StoreBox<DocumentsStoreBridge>
+    let mensa: StoreBox<MensaStoreBridge>
     let settings: StoreBox<SettingsStoreBridge>
 
     init() {
@@ -32,6 +33,7 @@ final class AppModel {
         timetable = StoreBox(shared.timetable)
         grades = StoreBox(shared.grades)
         documents = StoreBox(shared.documents)
+        mensa = StoreBox(shared.mensa)
         settings = StoreBox(shared.settings)
 
         // The login screen finishes by telling the app store, not by navigating itself: the root
@@ -175,6 +177,9 @@ struct MainTabView: View {
             }
             Tab("nav.documents", systemImage: "doc.text") {
                 NavigationStack { DocumentsScreen() }
+            }
+            Tab("nav.mensa", systemImage: "fork.knife") {
+                NavigationStack { MensaScreen() }
             }
             Tab("nav.settings", systemImage: "gearshape") {
                 NavigationStack { SettingsScreen() }

@@ -7,6 +7,7 @@
 package de.fampopprol.dhbwhorb.data.di
 
 import de.fampopprol.dhbwhorb.data.dualis.remote.DualisApiClient
+import de.fampopprol.dhbwhorb.data.mensa.OpenMensaApiClient
 import de.fampopprol.dhbwhorb.data.dualis.remote.services.AuthenticationService
 import de.fampopprol.dhbwhorb.data.dualis.remote.services.DualisDocumentService
 import de.fampopprol.dhbwhorb.data.dualis.remote.services.DualisGradeService
@@ -18,6 +19,8 @@ import de.fampopprol.dhbwhorb.data.repository.AuthRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.DocumentRepositoryImpl
 import de.fampopprol.dhbwhorb.data.storage.documents.DocumentCache
 import de.fampopprol.dhbwhorb.data.repository.GradeRepositoryImpl
+import de.fampopprol.dhbwhorb.data.repository.MensaCardRepositoryImpl
+import de.fampopprol.dhbwhorb.data.repository.MensaRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.PreferencesRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.SessionRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.TimetableRepositoryImpl
@@ -31,24 +34,31 @@ import de.fampopprol.dhbwhorb.data.storage.settings.SettingsStorage
 import de.fampopprol.dhbwhorb.domain.repository.AuthRepository
 import de.fampopprol.dhbwhorb.domain.repository.DocumentRepository
 import de.fampopprol.dhbwhorb.domain.repository.GradeRepository
+import de.fampopprol.dhbwhorb.domain.repository.MensaCardRepository
+import de.fampopprol.dhbwhorb.domain.repository.MensaRepository
 import de.fampopprol.dhbwhorb.domain.repository.PreferencesRepository
 import de.fampopprol.dhbwhorb.domain.repository.SessionRepository
 import de.fampopprol.dhbwhorb.domain.repository.TimetableRepository
 import de.fampopprol.dhbwhorb.domain.usecase.AwaitFullWeekTimetable
+import de.fampopprol.dhbwhorb.domain.usecase.ClearMensaCardBalance
 import de.fampopprol.dhbwhorb.domain.usecase.ComputeGpa
 import de.fampopprol.dhbwhorb.domain.usecase.DownloadDocument
 import de.fampopprol.dhbwhorb.domain.usecase.GetAllGrades
-import de.fampopprol.dhbwhorb.domain.usecase.GetModuleDetails
 import de.fampopprol.dhbwhorb.domain.usecase.GetCachedLectures
 import de.fampopprol.dhbwhorb.domain.usecase.GetGradesForSemester
+import de.fampopprol.dhbwhorb.domain.usecase.GetLastMensaCardBalance
+import de.fampopprol.dhbwhorb.domain.usecase.GetMensaDayPlan
+import de.fampopprol.dhbwhorb.domain.usecase.GetMensaDays
+import de.fampopprol.dhbwhorb.domain.usecase.GetModuleDetails
 import de.fampopprol.dhbwhorb.domain.usecase.GetSemesters
 import de.fampopprol.dhbwhorb.domain.usecase.GetWeekTimetable
 import de.fampopprol.dhbwhorb.domain.usecase.ListDocuments
-import de.fampopprol.dhbwhorb.domain.usecase.PurgeExpiredDocuments
 import de.fampopprol.dhbwhorb.domain.usecase.LoginWithCredentials
 import de.fampopprol.dhbwhorb.domain.usecase.Logout
+import de.fampopprol.dhbwhorb.domain.usecase.PurgeExpiredDocuments
 import de.fampopprol.dhbwhorb.domain.usecase.RefreshTimetable
 import de.fampopprol.dhbwhorb.domain.usecase.RestoreSession
+import de.fampopprol.dhbwhorb.domain.usecase.SaveMensaCardBalance
 import de.fampopprol.dhbwhorb.net.ClearableCookiesStorage
 import de.fampopprol.dhbwhorb.net.HttpClientFactory
 import io.ktor.client.HttpClient
@@ -94,6 +104,7 @@ val dataModule = module {
     }
 
     single { DualisApiClient(client = get()) }
+    single { OpenMensaApiClient(client = get()) }
     single { SessionManager(secureStorage = get()) }
     single {
         AuthenticationService(sessionManager = get(), client = get(), cookiesStorage = get())
@@ -114,6 +125,7 @@ val dataModule = module {
     single { get<AppDatabase>().gradeCacheMetadataDao() }
     single { get<AppDatabase>().cachedDocumentDao() }
     single { get<AppDatabase>().syncMetadataDao() }
+    single { get<AppDatabase>().mensaDayCacheDao() }
 
     single {
         DualisLectureService(
@@ -162,7 +174,8 @@ val dataModule = module {
             authenticationService = get(),
             reAuthenticator = get(),
             credentialsProvider = get(),
-            database = get()
+            database = get(),
+            mensaCardRepository = get()
         )
     }
     single<SessionRepository> { SessionRepositoryImpl(sessionManager = get()) }
@@ -180,6 +193,10 @@ val dataModule = module {
     single<PreferencesRepository> {
         PreferencesRepositoryImpl(themePreferences = get(), notificationPreferences = get())
     }
+    single<MensaRepository> {
+        MensaRepositoryImpl(apiClient = get(), dao = get(), sessionManager = get())
+    }
+    single<MensaCardRepository> { MensaCardRepositoryImpl(settings = get()) }
 
     // Use cases are factories: they hold no state, so there is nothing to share between callers.
     factory { LoginWithCredentials(authRepository = get()) }
@@ -202,4 +219,10 @@ val dataModule = module {
     factory { ListDocuments(repository = get()) }
     factory { DownloadDocument(repository = get()) }
     factory { PurgeExpiredDocuments(repository = get()) }
+
+    factory { GetMensaDays(repository = get()) }
+    factory { GetMensaDayPlan(repository = get()) }
+    factory { GetLastMensaCardBalance(repository = get()) }
+    factory { SaveMensaCardBalance(repository = get()) }
+    factory { ClearMensaCardBalance(repository = get()) }
 }

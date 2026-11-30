@@ -13,7 +13,7 @@ import androidx.sqlite.execSQL
  * Raising this constant obliges you to add the matching [Migration] to [APP_DATABASE_MIGRATIONS]
  * and to commit the schema export Room writes to `data/schemas/`. The guard test fails otherwise.
  */
-const val APP_DATABASE_VERSION = 6
+const val APP_DATABASE_VERSION = 7
 
 /**
  * Schema 5 adds `grades.resultId`, the key to a module's "Ergebnisdetails" page in Dualis.
@@ -50,12 +50,29 @@ private val MIGRATION_5_6 = object : Migration(5, 6) {
 }
 
 /**
+ * Schema 7 adds `mensa_days`, caching OpenMensa operating days and meal lists per date.
+ */
+private val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(connection: androidx.sqlite.SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `mensa_days` (" +
+                "`dateIso` TEXT NOT NULL, " +
+                "`isClosed` INTEGER NOT NULL, " +
+                "`mealsJson` TEXT, " +
+                "`fetchedAtTimestamp` INTEGER NOT NULL, " +
+                "`daysIndexFetchedAt` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`dateIso`))"
+        )
+    }
+}
+
+/**
  * Migrations for every schema step at or above [OLDEST_SUPPORTED_SCHEMA_VERSION].
  *
  * Raising [APP_DATABASE_VERSION] obliges you to add the matching step here; the guard test in
  * `:data` fails otherwise.
  */
-val APP_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_4_5, MIGRATION_5_6)
+val APP_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
 /**
  * The oldest schema version that carries real user data.

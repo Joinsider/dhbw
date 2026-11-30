@@ -55,14 +55,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		8FC8A49E2F629DED005E3108 /* Exceptions for "TimetableWidget" folder in "TimetableWidgetExtension" target */ = {
+		8FC8A49E2F629DED005E3108 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
 			target = 8FC8A4842F629DED005E3108 /* TimetableWidgetExtension */;
 		};
-		E09E51D299551110CA6EF5FD /* Exceptions for "iosApp" folder in "iosApp" target */ = {
+		E09E51D299551110CA6EF5FD /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -74,13 +74,21 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		02506BD8EAF8DC3B8A1F4C0E /* Configuration */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
 			path = Configuration;
 			sourceTree = "<group>";
 		};
 		392DD765FCCF6C0838AED2AD /* iosApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				E09E51D299551110CA6EF5FD /* Exceptions for "iosApp" folder in "iosApp" target */,
+				E09E51D299551110CA6EF5FD /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -88,7 +96,11 @@
 		8FC8A48B2F629DED005E3108 /* TimetableWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				8FC8A49E2F629DED005E3108 /* Exceptions for "TimetableWidget" folder in "TimetableWidgetExtension" target */,
+				8FC8A49E2F629DED005E3108 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			explicitFileTypes = {
+			};
+			explicitFolders = (
 			);
 			path = TimetableWidget;
 			sourceTree = "<group>";

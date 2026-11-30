@@ -137,6 +137,7 @@
     <string name="nav_exams">Prüfungen</string>
     <string name="nav_grades">Noten</string>
     <string name="nav_documents">Dokumente</string>
+    <string name="nav_mensa">Mensa</string>
     <string name="nav_settings">Einstellungen</string>
 
     <!-- Documents Page -->
@@ -169,4 +170,48 @@
     <!-- Hinweis: Die App ist kein offizielles Angebot der Hochschule -->
     <string name="disclaimer_unofficial">Diese App ist ein privates Projekt. Sie wird nicht von der Hochschule oder Dualis entwickelt, betrieben oder unterstützt.</string>
     <string name="disclaimer_complaints">Beschwerden und Rückmeldungen zur App bitte ausschließlich als Issue auf GitHub einreichen, nicht bei der Hochschule oder Dualis.</string>
+
+    <!-- Mensa Page -->
+    <string name="mensa_title">Mensa</string>
+    <string name="mensa_canteen_subtitle">DHBW Campus Horb</string>
+    <string name="mensa_today">Heute</string>
+    <string name="mensa_previous_day">Vorheriger Tag</string>
+    <string name="mensa_next_day">Nächster Tag</string>
+    <string name="mensa_closed_title">Mensa geschlossen</string>
+    <string name="mensa_closed_description">An diesem Tag werden keine Gerichte angeboten.</string>
+    <string name="mensa_no_meals">Für diesen Tag liegt noch kein Speiseplan vor.</string>
+    <string name="mensa_stale_warning">Zwischengespeicherter Plan. Aktualisierung fehlgeschlagen: %1$s</string>
+    <string name="mensa_open_in_browser">Speiseplan im Browser öffnen</string>
+    <string name="mensa_attribution">Speiseplandaten: OpenMensa / Studierendenwerk Stuttgart</string>
+    <string name="mensa_price_students">Studierende</string>
+    <string name="mensa_price_employees">Mitarbeitende</string>
+    <string name="mensa_price_pupils">Schüler</string>
+    <string name="mensa_price_others">Gäste</string>
+    <string name="mensa_allergens">Allergene &amp; Zusatzstoffe</string>
+    <string name="mensa_nutrition">Nährwerte</string>
+    <string name="mensa_diet_vegan">Vegan</string>
+    <string name="mensa_diet_vegetarian">Vegetarisch</string>
+    <string name="mensa_diet_poultry">Geflügel</string>
+    <string name="mensa_diet_pork">Schwein</string>
+    <string name="mensa_diet_beef">Rind</string>
+    <string name="mensa_diet_fish">Fisch</string>
+    <string name="mensa_error_server">OpenMensa hat mit einem Fehler geantwortet (%1$d).</string>
+    <string name="mensa_error_unreadable">Die Antwort von OpenMensa konnte nicht gelesen werden.</string>
+    <string name="mensa_card_title">Mensa-Ausweis</string>
+    <string name="mensa_card_balance_placeholder">Noch kein Ausweis gescannt</string>
+    <string name="mensa_card_scan">Ausweis scannen</string>
+    <string name="mensa_card_scanning_title">Ausweis ans Handy halten</string>
+    <string name="mensa_card_scanning_hint">Halte deinen DHBW-Studierendenausweis an die Rückseite deines Geräts.</string>
+    <string name="mensa_card_last_transaction">Letzte Abbuchung: %1$s</string>
+    <string name="mensa_card_id">Karten-ID: %1$s</string>
+    <string name="mensa_card_scanned_at">Gescannt: %1$s</string>
+    <string name="mensa_card_nfc_disabled">NFC ist deaktiviert. Aktiviere NFC in den Systemeinstellungen, um deinen Ausweis zu scannen.</string>
+    <string name="mensa_card_enable_nfc">NFC-Einstellungen öffnen</string>
+    <string name="mensa_card_clear">Entfernen</string>
+    <string name="mensa_card_error_unavailable">NFC ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="mensa_card_error_disabled">NFC ist deaktiviert.</string>
+    <string name="mensa_card_error_cancelled">Scan abgebrochen.</string>
+    <string name="mensa_card_error_not_supported">Diese Karte ist kein unterstützter Mensa-Ausweis.</string>
+    <string name="mensa_card_error_tag_lost">Verbindung verloren. Bitte halte den Ausweis ruhig ans Gerät.</string>
+    <string name="mensa_card_error_read_failed">Ausweis konnte nicht gelesen werden (%1$s).</string>
 </resources>

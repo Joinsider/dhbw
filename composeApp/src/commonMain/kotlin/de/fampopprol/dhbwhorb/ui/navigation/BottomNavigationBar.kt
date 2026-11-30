@@ -3,6 +3,7 @@ package de.fampopprol.dhbwhorb.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import de.fampopprol.dhbwhorb.resources.Res
 import de.fampopprol.dhbwhorb.resources.nav_documents
 import de.fampopprol.dhbwhorb.resources.nav_grades
+import de.fampopprol.dhbwhorb.resources.nav_mensa
 import de.fampopprol.dhbwhorb.resources.nav_settings
 import de.fampopprol.dhbwhorb.resources.nav_timetable
 import org.jetbrains.compose.resources.stringResource
@@ -28,6 +30,7 @@ enum class BottomNavItem(
     TIMETABLE(Icons.Default.DateRange),
     GRADES(Icons.Default.Star),
     DOCUMENTS(Icons.Default.Description),
+    MENSA(Icons.Default.Restaurant),
     SETTINGS(Icons.Default.Settings)
 }
 
@@ -37,6 +40,7 @@ fun getNavText(item: BottomNavItem): String {
         BottomNavItem.TIMETABLE -> stringResource(Res.string.nav_timetable)
         BottomNavItem.GRADES -> stringResource(Res.string.nav_grades)
         BottomNavItem.DOCUMENTS -> stringResource(Res.string.nav_documents)
+        BottomNavItem.MENSA -> stringResource(Res.string.nav_mensa)
         BottomNavItem.SETTINGS -> stringResource(Res.string.nav_settings)
     }
 }

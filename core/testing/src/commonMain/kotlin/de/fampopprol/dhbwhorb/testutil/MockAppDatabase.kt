@@ -8,6 +8,8 @@ import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LecturerDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureEventDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureLecturerCrossRefDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.SyncMetadataDao
+import de.fampopprol.dhbwhorb.data.storage.database.dao.mensa.MensaDayCacheDao
+import de.fampopprol.dhbwhorb.data.storage.database.entities.mensa.MensaDayCacheEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureEventEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LecturerEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureLecturerCrossRef
@@ -30,6 +32,7 @@ class MockAppDatabase : AppDatabase() {
     override fun gradeCacheMetadataDao(): GradeCacheMetadataDao = MockGradeCacheMetadataDao()
     override fun cachedDocumentDao(): CachedDocumentDao = InMemoryCachedDocumentDao()
     override fun syncMetadataDao(): SyncMetadataDao = MockSyncMetadataDao()
+    override fun mensaDayCacheDao(): MensaDayCacheDao = InMemoryMensaDayCacheDao()
     override fun createInvalidationTracker(): InvalidationTracker = throw NotImplementedError()
     
     @Suppress("NOTHING_TO_OVERRIDE")
@@ -138,4 +141,30 @@ open class InMemoryCachedDocumentDao : CachedDocumentDao {
 
     /** For the assertions: how many documents are held right now. */
     val size: Int get() = stored.size
+}
+
+open class InMemoryMensaDayCacheDao : MensaDayCacheDao {
+    private val stored = mutableMapOf<String, MensaDayCacheEntity>()
+
+    override suspend fun getAllDays(): List<MensaDayCacheEntity> =
+        stored.values.sortedBy { it.dateIso }
+
+    override suspend fun getDay(dateIso: String): MensaDayCacheEntity? = stored[dateIso]
+
+    override suspend fun upsertDay(day: MensaDayCacheEntity) {
+        stored[day.dateIso] = day
+    }
+
+    override suspend fun upsertDays(days: List<MensaDayCacheEntity>) {
+        days.forEach { stored[it.dateIso] = it }
+    }
+
+    override suspend fun deleteBefore(cutoffDateIso: String) {
+        val doomed = stored.keys.filter { it < cutoffDateIso }
+        doomed.forEach { stored.remove(it) }
+    }
+
+    override suspend fun deleteAll() {
+        stored.clear()
+    }
 }

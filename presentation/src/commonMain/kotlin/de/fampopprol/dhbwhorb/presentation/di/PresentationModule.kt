@@ -10,6 +10,7 @@ import de.fampopprol.dhbwhorb.presentation.app.AppStore
 import de.fampopprol.dhbwhorb.presentation.auth.AuthStore
 import de.fampopprol.dhbwhorb.presentation.documents.DocumentsStore
 import de.fampopprol.dhbwhorb.presentation.grades.GradesStore
+import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
 import org.koin.dsl.module
@@ -34,7 +35,7 @@ val presentationModule = module {
             purgeExpiredDocuments = get(),
             scope = get(),
             sessionScopedStores = {
-                listOf(get<TimetableStore>(), get<GradesStore>(), get<DocumentsStore>())
+                listOf(get<TimetableStore>(), get<GradesStore>(), get<DocumentsStore>(), get<MensaStore>())
             }
         )
     }
@@ -73,5 +74,16 @@ val presentationModule = module {
 
     single {
         SettingsStore(preferences = get(), scope = get())
+    }
+
+    single {
+        MensaStore(
+            getMensaDays = get(),
+            getMensaDayPlan = get(),
+            getLastMensaCardBalance = get(),
+            saveMensaCardBalance = get(),
+            clearMensaCardBalance = get(),
+            scope = get()
+        )
     }
 }

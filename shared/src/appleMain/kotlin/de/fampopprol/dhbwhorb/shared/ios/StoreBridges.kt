@@ -22,6 +22,10 @@ import de.fampopprol.dhbwhorb.presentation.grades.GradesEffect
 import de.fampopprol.dhbwhorb.presentation.grades.GradesIntent
 import de.fampopprol.dhbwhorb.presentation.grades.GradesState
 import de.fampopprol.dhbwhorb.presentation.grades.GradesStore
+import de.fampopprol.dhbwhorb.presentation.mensa.MensaEffect
+import de.fampopprol.dhbwhorb.presentation.mensa.MensaIntent
+import de.fampopprol.dhbwhorb.presentation.mensa.MensaState
+import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsEffect
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsIntent
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsState
@@ -91,4 +95,12 @@ class SettingsStoreBridge internal constructor(private val store: SettingsStore)
     fun observeState(onEach: (SettingsState) -> Unit): ObservationHandle = observer.observe(store.state, onEach)
     fun observeEffects(onEach: (SettingsEffect) -> Unit): ObservationHandle = observer.observe(store.effects, onEach)
     fun dispatch(intent: SettingsIntent) = store.dispatch(intent)
+}
+
+class MensaStoreBridge internal constructor(private val store: MensaStore) {
+    private val observer = FlowObserver()
+    val state: MensaState get() = store.state.value
+    fun observeState(onEach: (MensaState) -> Unit): ObservationHandle = observer.observe(store.state, onEach)
+    fun observeEffects(onEach: (MensaEffect) -> Unit): ObservationHandle = observer.observe(store.effects, onEach)
+    fun dispatch(intent: MensaIntent) = store.dispatch(intent)
 }

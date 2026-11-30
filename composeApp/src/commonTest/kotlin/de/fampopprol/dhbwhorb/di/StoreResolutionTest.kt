@@ -10,6 +10,7 @@ import de.fampopprol.dhbwhorb.presentation.app.AppStore
 import de.fampopprol.dhbwhorb.presentation.auth.AuthStore
 import de.fampopprol.dhbwhorb.presentation.documents.DocumentsStore
 import de.fampopprol.dhbwhorb.presentation.grades.GradesStore
+import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
 import de.fampopprol.dhbwhorb.testutil.testKoin
@@ -35,6 +36,7 @@ class StoreResolutionTest {
         assertNotNull(koin.get<GradesStore>())
         assertNotNull(koin.get<DocumentsStore>())
         assertNotNull(koin.get<SettingsStore>())
+        assertNotNull(koin.get<MensaStore>())
     }
 
     @Test
@@ -44,6 +46,7 @@ class StoreResolutionTest {
         assertSame(koin.get<TimetableStore>(), koin.get<TimetableStore>())
         assertSame(koin.get<GradesStore>(), koin.get<GradesStore>())
         assertSame(koin.get<DocumentsStore>(), koin.get<DocumentsStore>())
+        assertSame(koin.get<MensaStore>(), koin.get<MensaStore>())
         assertSame(koin.get<AppStore>(), koin.get<AppStore>())
     }
 }

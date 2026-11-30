@@ -20,6 +20,7 @@ import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import de.fampopprol.dhbwhorb.ui.pages.DocumentsPage
 import de.fampopprol.dhbwhorb.ui.pages.GradesPage
+import de.fampopprol.dhbwhorb.ui.pages.MensaPage
 import de.fampopprol.dhbwhorb.ui.pages.SettingsPage
 import de.fampopprol.dhbwhorb.ui.pages.TimetablePage
 
@@ -64,6 +65,12 @@ fun DhbwNavHost(
             DocumentsPage(onNavigate = navController::switchTab, modifier = modifier)
         }
 
+        composable<Route.Mensa>(
+            deepLinks = listOf(navDeepLink<Route.Mensa>(basePath = "$DEEP_LINK_SCHEME://mensa"))
+        ) {
+            MensaPage(onNavigate = navController::switchTab, modifier = modifier)
+        }
+
         composable<Route.Settings>(
             deepLinks = listOf(navDeepLink<Route.Settings>(basePath = "$DEEP_LINK_SCHEME://settings"))
         ) {
@@ -102,6 +109,7 @@ fun NavController.currentNavItem(): BottomNavItem {
             BottomNavItem.TIMETABLE -> destination.hasRoute(Route.Timetable::class)
             BottomNavItem.GRADES -> destination.hasRoute(Route.Grades::class)
             BottomNavItem.DOCUMENTS -> destination.hasRoute(Route.Documents::class)
+            BottomNavItem.MENSA -> destination.hasRoute(Route.Mensa::class)
             BottomNavItem.SETTINGS -> destination.hasRoute(Route.Settings::class)
         }
     } ?: BottomNavItem.TIMETABLE

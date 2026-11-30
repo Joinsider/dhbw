@@ -5,12 +5,18 @@ import de.fampopprol.dhbwhorb.data.helpers.TimeHelper
 import de.fampopprol.dhbwhorb.data.storage.database.entities.grades.GradeEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureEventEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LecturerEntity
+import de.fampopprol.dhbwhorb.domain.mensa.MensaDay
+import de.fampopprol.dhbwhorb.domain.mensa.MensaDayPlan
+import de.fampopprol.dhbwhorb.domain.mensa.MensaDietTag
+import de.fampopprol.dhbwhorb.domain.mensa.MensaMeal
+import de.fampopprol.dhbwhorb.domain.mensa.MensaMealPrice
 import de.fampopprol.dhbwhorb.domain.model.ExamResult
 import de.fampopprol.dhbwhorb.domain.model.ModuleAttempt
 import de.fampopprol.dhbwhorb.domain.model.ModuleResultDetails
 import de.fampopprol.dhbwhorb.domain.model.ModuleUnit
 import de.fampopprol.dhbwhorb.domain.model.Semester
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -636,6 +642,95 @@ object DemoDataProvider {
             endTime = LocalDateTime(date.year, date.month, date.day, slot.endHour, slot.endMinute, 0),
             location = location,
             isTest = isTest,
+            fetchedAt = now
+        )
+    }
+
+    /**
+     * Operating days for the Mensa in demo mode: Monday to Friday open, Saturday closed, across
+     * the current week and next week.
+     */
+    fun demoMensaDays(today: LocalDate = TimeHelper.now().date): List<MensaDay> {
+        val daysFromMonday = today.dayOfWeek.isoDayNumber - 1
+        val monday = today.plus(-daysFromMonday, DateTimeUnit.DAY)
+        return (0..11).mapNotNull { offset ->
+            val date = monday.plus(offset, DateTimeUnit.DAY)
+            when (date.dayOfWeek) {
+                DayOfWeek.SUNDAY -> null
+                DayOfWeek.SATURDAY -> MensaDay(date = date, isClosed = true)
+                else -> MensaDay(date = date, isClosed = false)
+            }
+        }
+    }
+
+    /**
+     * Realistic Horb Mensa meal plan for demo mode. Weekends are marked closed.
+     */
+    fun demoMensaPlan(
+        date: LocalDate,
+        now: LocalDateTime = TimeHelper.now()
+    ): MensaDayPlan {
+        if (date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY) {
+            return MensaDayPlan(
+                date = date,
+                isClosed = true,
+                meals = emptyList(),
+                fetchedAt = now
+            )
+        }
+
+        val meals = listOf(
+            MensaMeal(
+                id = 9001L,
+                name = "Tomaten-Hirse mit gerösteten Haselnüssen",
+                category = "Veganer renner",
+                prices = MensaMealPrice(students = 2.99, employees = 5.99, others = 6.49),
+                dietTags = listOf(MensaDietTag.VEGAN),
+                allergens = listOf("Haselnüsse", "Sellerie"),
+                nutritionInfo = "Nährwerte pro 100 g\nBrennwert: 578,5 kJ / 138,0 kcal\nFett: 4,5 g\nKohlenhydrate: 16,6 g\nEiweiß: 3,7 g"
+            ),
+            MensaMeal(
+                id = 9002L,
+                name = "Allgäuer Käsespätzle mit Zwiebelschmelze",
+                category = "Hauptgericht",
+                prices = MensaMealPrice(students = 4.50, employees = 7.50, others = 8.00),
+                dietTags = listOf(MensaDietTag.VEGETARIAN),
+                allergens = listOf("Weizen", "Dinkel", "Ei", "Milch und Laktose"),
+                nutritionInfo = "Nährwerte pro 100 g\nBrennwert: 774,9 kJ / 185,0 kcal\nFett: 9,2 g\nKohlenhydrate: 17,4 g\nEiweiß: 7,9 g"
+            ),
+            MensaMeal(
+                id = 9003L,
+                name = "Tikka Masala mit Hähnchenbruststreifen und Reis",
+                category = "Hauptgericht",
+                prices = MensaMealPrice(students = 4.70, employees = 7.70, others = 8.20),
+                dietTags = listOf(MensaDietTag.POULTRY),
+                allergens = listOf("Milch und Laktose", "Sellerie"),
+                nutritionInfo = null
+            ),
+            MensaMeal(
+                id = 9004L,
+                name = "Beilagensalat",
+                category = "Beilage",
+                prices = MensaMealPrice(students = 0.99, employees = 1.39, others = 1.79),
+                dietTags = listOf(MensaDietTag.VEGAN),
+                allergens = emptyList(),
+                nutritionInfo = null
+            ),
+            MensaMeal(
+                id = 9005L,
+                name = "Erdbeerjoghurt",
+                category = "Dessert",
+                prices = MensaMealPrice(students = 1.09, employees = 1.49, others = 1.89),
+                dietTags = listOf(MensaDietTag.VEGETARIAN),
+                allergens = listOf("Milch und Laktose", "mit Farbstoffen"),
+                nutritionInfo = null
+            )
+        )
+
+        return MensaDayPlan(
+            date = date,
+            isClosed = false,
+            meals = meals,
             fetchedAt = now
         )
     }

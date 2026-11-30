@@ -43,6 +43,29 @@ extension Kotlinx_datetimeLocalDateTime {
     }
 }
 
+extension Kotlinx_datetimeLocalDate {
+
+    var foundationDate: Date {
+        var components = DateComponents()
+        components.year = Int(year)
+        components.month = Int(month.ordinal) + 1
+        components.day = Int(day)
+        return Calendar.current.date(from: components) ?? Date()
+    }
+
+    var weekdayAndShortDateText: String {
+        foundationDate.formatted(
+            Date.FormatStyle().weekday(.wide).day().month(.twoDigits)
+        )
+    }
+
+    var chipLabelText: String {
+        foundationDate.formatted(
+            Date.FormatStyle().weekday(.abbreviated).day().month(.twoDigits)
+        )
+    }
+}
+
 /// When the background lecture check last finished, as Settings and the menu bar show it.
 ///
 /// `heute, 14:03`, `gestern, 09:12`, `21.10., 18:40`. Absolute on purpose: a relative "vor 5 Min."
