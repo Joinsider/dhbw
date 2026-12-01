@@ -63,8 +63,8 @@ class WidgetDay(
 /**
  * Everything the three widget sizes render.
  *
- * [upNext] is `null` when today is over or empty — the third case of `WidgetUpNextState`, which
- * carries no lecture. [upNextIsRunning] separates the other two.
+ * [upNext] is the running or next lecture — on a later day when today is over or empty — and
+ * `null` only when the look-ahead finds nothing. [upNextIsRunning] says whether it runs now.
  */
 class WidgetSnapshot(
     val upNext: WidgetLecture?,

@@ -24,6 +24,9 @@ object WidgetStateKeys {
     val UP_NEXT_END = stringPreferencesKey("up_next_end")
     val UP_NEXT_LOCATION = stringPreferencesKey("up_next_location")
     val UP_NEXT_IS_TEST = stringPreferencesKey("up_next_is_test")
+    /** Full ISO timestamps: the up-next lecture may be on a later day, and the layout shows which. */
+    val UP_NEXT_START_AT = stringPreferencesKey("up_next_start_at")
+    val UP_NEXT_END_AT = stringPreferencesKey("up_next_end_at")
     val DAY0_DATE = stringPreferencesKey("day0_date")
     val DAY0_CLASSES = stringPreferencesKey("day0_classes")
     val DAY1_DATE = stringPreferencesKey("day1_date")
@@ -96,6 +99,8 @@ object WidgetStateCodec {
         prefs[WidgetStateKeys.UP_NEXT_END] = c.formattedEndTime
         prefs[WidgetStateKeys.UP_NEXT_LOCATION] = c.location
         prefs[WidgetStateKeys.UP_NEXT_IS_TEST] = c.isTest.toString()
+        prefs[WidgetStateKeys.UP_NEXT_START_AT] = c.startTime.toString()
+        prefs[WidgetStateKeys.UP_NEXT_END_AT] = c.endTime.toString()
     }
 
     private fun decodeUpNext(prefs: Preferences): WidgetUpNextState {
@@ -109,8 +114,10 @@ object WidgetStateCodec {
             location = prefs[WidgetStateKeys.UP_NEXT_LOCATION] ?: "",
             isTest = prefs[WidgetStateKeys.UP_NEXT_IS_TEST] == "true",
             isOngoing = type == "running",
-            startTime = LocalDateTime(1970, 1, 1, 0, 0),
-            endTime = LocalDateTime(1970, 1, 1, 0, 0),
+            // A state written before the timestamps were stored has none; the epoch placeholder
+            // is in the past, which the layout shows as a plain time, as it always did.
+            startTime = prefs[WidgetStateKeys.UP_NEXT_START_AT].toLocalDateTimeOrEpoch(),
+            endTime = prefs[WidgetStateKeys.UP_NEXT_END_AT].toLocalDateTimeOrEpoch(),
         )
         return if (type == "running") WidgetUpNextState.CurrentlyRunning(cls)
         else WidgetUpNextState.ComingUp(cls)
@@ -154,3 +161,6 @@ object WidgetStateCodec {
         return if (classes.isEmpty()) null else WidgetDayState(date, classes)
     }
 }
+
+private fun String?.toLocalDateTimeOrEpoch(): LocalDateTime =
+    this?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() } ?: LocalDateTime(1970, 1, 1, 0, 0)
