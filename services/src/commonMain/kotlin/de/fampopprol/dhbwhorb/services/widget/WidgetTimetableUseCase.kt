@@ -45,8 +45,13 @@ class WidgetTimetableUseCase(
      * **Up Next** widget variant.
      *
      * Returns the currently running lecture, or – if none is running – the next
-     * lecture starting later today. Once all of today's lectures are over (or
-     * there are none), returns [WidgetUpNextState.NoMoreClassesToday].
+     * lecture that has not started yet. Once today is over (or empty) that is the
+     * first lecture of the next day with any, up to [MAX_LOOKAHEAD_DAYS] ahead;
+     * only when that window is empty too does it return
+     * [WidgetUpNextState.NoMoreClassesToday].
+     *
+     * Looking only at today is what left the small widgets saying "no lectures"
+     * every evening and weekend while tomorrow was full.
      */
     suspend fun getUpNextState(): WidgetUpNextState {
         val now = clock()
@@ -57,8 +62,13 @@ class WidgetTimetableUseCase(
             .sortedBy { it.start }
 
         if (todayClasses.isEmpty()) {
-            Napier.d("No remaining classes today", tag = TAG)
-            return WidgetUpNextState.NoMoreClassesToday
+            val nextDay = findNextDayWithClasses(startingFrom = now.date.plus(1, DateTimeUnit.DAY))
+            val first = nextDay?.classes?.firstOrNull() ?: run {
+                Napier.d("No classes today or within look-ahead", tag = TAG)
+                return WidgetUpNextState.NoMoreClassesToday
+            }
+            Napier.d("Today is over, next class: ${first.shortName} on ${nextDay.date}", tag = TAG)
+            return WidgetUpNextState.ComingUp(first)
         }
 
         val running = todayClasses.firstOrNull { it.start <= now }

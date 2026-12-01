@@ -101,8 +101,11 @@ struct SmallWidgetView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
 
-            // Zeitfenster
-            Text("\(lecture.startText) – \(lecture.endText)")
+            // Zeitfenster – mit Tag davor, sobald die nächste Vorlesung nicht mehr heute ist.
+            // verbatim: der Tag kommt schon übersetzt, das Muster selbst hat nichts zu übersetzen.
+            Text(verbatim: Calendar.current.isDateInToday(lecture.start)
+                 ? "\(lecture.startText) – \(lecture.endText)"
+                 : "\(lecture.start.widgetDayLabel), \(lecture.startText) – \(lecture.endText)")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .padding(.top, 2)
@@ -298,12 +301,17 @@ extension WidgetDay {
     /// `setLocalizedDateFormatFromTemplate` statt eines festen Musters: das Datumsformat war hier
     /// zusammen mit den Texten hart auf Deutsch verdrahtet, und ein englisches Gerät bekam dann
     /// „Mo, 12.03." neben englischen Beschriftungen.
-    var dayLabel: String {
-        if Calendar.current.isDateInToday(date)    { return String(localized: "Today") }
-        if Calendar.current.isDateInTomorrow(date) { return String(localized: "Tomorrow") }
+    var dayLabel: String { date.widgetDayLabel }
+}
+
+extension Date {
+    /// „Heute", „Morgen" oder „Mo, 12.03." für diesen Tag — siehe `WidgetDay.dayLabel`.
+    var widgetDayLabel: String {
+        if Calendar.current.isDateInToday(self)    { return String(localized: "Today") }
+        if Calendar.current.isDateInTomorrow(self) { return String(localized: "Tomorrow") }
         let fmt = DateFormatter()
         fmt.locale = .current
         fmt.setLocalizedDateFormatFromTemplate("EEEddMM")
-        return fmt.string(from: date)
+        return fmt.string(from: self)
     }
 }

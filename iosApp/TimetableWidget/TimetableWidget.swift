@@ -49,11 +49,16 @@ struct TimetableProvider: TimelineProvider {
     /// When to ask again:
     /// - a lecture is running → when it ends, so the card stops saying "now"
     /// - one is coming up → when it starts, for the same reason
-    /// - nothing today → 7 in the morning, and at most an hour from now either way
+    /// - the next one is on a later day → at most an hour from now, so "Tomorrow" turns into
+    ///   "Today" around midnight instead of waiting for the lecture itself
+    /// - nothing at all → 7 in the morning, and at most an hour from now either way
     private func nextRefreshDate(for entry: TimetableEntry) -> Date {
+        let inAnHour = Date().addingTimeInterval(60 * 60)
         if let lecture = entry.snapshot.upNext {
             if lecture.isOngoing, lecture.end > .now { return lecture.end }
-            if lecture.start > .now { return lecture.start }
+            if lecture.start > .now {
+                return Calendar.current.isDateInToday(lecture.start) ? lecture.start : min(lecture.start, inAnHour)
+            }
             if lecture.end > .now { return lecture.end }
         }
         let nextMorning = Calendar.current.nextDate(
@@ -134,8 +139,9 @@ extension WidgetSnapshot {
     static var previewComingUp: WidgetSnapshot {
         WidgetSnapshot(upNext: .previewNext, upNextIsRunning: false, days: twoDays)
     }
+    /// Today is over: `upNext` is the first lecture of the next day, as `buildSnapshot` makes it.
     static var previewNoMoreToday: WidgetSnapshot {
-        WidgetSnapshot(upNext: nil, upNextIsRunning: false, days: twoDays)
+        WidgetSnapshot(upNext: .previewExam, upNextIsRunning: false, days: twoDays)
     }
     static var previewEmpty: WidgetSnapshot {
         WidgetSnapshot(upNext: nil, upNextIsRunning: false, days: [])
@@ -154,6 +160,12 @@ extension WidgetSnapshot {
     TimetableWidget()
 } timeline: {
     TimetableEntry(date: .now, snapshot: .previewComingUp)
+}
+
+#Preview("Small – Heute vorbei, morgen weiter", as: .systemSmall) {
+    TimetableWidget()
+} timeline: {
+    TimetableEntry(date: .now, snapshot: .previewNoMoreToday)
 }
 
 #Preview("Small – Keine Vorlesungen", as: .systemSmall) {

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import de.fampopprol.dhbwhorb.services.widget.models.WidgetDayState
 import de.fampopprol.dhbwhorb.services.widget.models.WidgetUpNextState
+import de.fampopprol.dhbwhorb.widget.layouts.lectureTimeText
 import de.fampopprol.dhbwhorb.widget.state.TimetableWidgetState
 import de.fampopprol.dhbwhorb.widget.state.WidgetStateCodec
 import de.fampopprol.dhbwhorb.widget.state.WidgetStateKeys
@@ -90,6 +91,48 @@ class WidgetStateCodecTest {
         assertEquals("Statistik", upNext.lecture.name)
         assertEquals("08:00", upNext.lecture.formattedStartTime)
         assertEquals("HOR-120", upNext.lecture.location)
+    }
+
+    @Test
+    fun `ComingUp keeps the lecture's date, which may be a later day`() {
+        val start = kotlinx.datetime.LocalDateTime(2026, 3, 12, 8, 15)
+        val end = kotlinx.datetime.LocalDateTime(2026, 3, 12, 11, 30)
+        val cls = makeClass(name = "Statistik", start = "08:15", end = "11:30", location = "HOR-120")
+            .copy(startTime = start, endTime = end)
+        val prefs = mutablePreferencesOf()
+        WidgetStateCodec.encode(prefs, TimetableWidgetState.Success(WidgetUpNextState.ComingUp(cls), null, null))
+
+        val upNext = (WidgetStateCodec.decode(prefs) as TimetableWidgetState.Success).upNext
+        assertIs<WidgetUpNextState.ComingUp>(upNext)
+        assertEquals(start, upNext.lecture.startTime)
+        assertEquals(end, upNext.lecture.endTime)
+    }
+
+    // ── Up-next time text ────────────────────────────────────────────────────
+
+    private val today = LocalDate(2026, 3, 11)
+
+    private fun classOn(date: LocalDate) = makeClass(name = "Statistik", start = "08:15", end = "11:30", location = "HOR-120")
+        .copy(startTime = kotlinx.datetime.LocalDateTime(date.year, date.month, date.day, 8, 15))
+
+    @Test
+    fun `time text is the bare time for a lecture today`() {
+        assertEquals("08:15 – 11:30", lectureTimeText(classOn(today), today))
+    }
+
+    @Test
+    fun `time text says Morgen for a lecture tomorrow`() {
+        assertEquals("Morgen, 08:15 – 11:30", lectureTimeText(classOn(LocalDate(2026, 3, 12)), today))
+    }
+
+    @Test
+    fun `time text shows the date for a lecture further ahead`() {
+        assertEquals("16.03., 08:15 – 11:30", lectureTimeText(classOn(LocalDate(2026, 3, 16)), today))
+    }
+
+    @Test
+    fun `time text of a state stored before timestamps were kept stays a bare time`() {
+        assertEquals("08:15 – 11:30", lectureTimeText(classOn(LocalDate(1970, 1, 1)), today))
     }
 
     // ── Codec: Success – day0/day1 ───────────────────────────────────────────

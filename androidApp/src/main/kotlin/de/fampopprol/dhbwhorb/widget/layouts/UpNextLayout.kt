@@ -29,9 +29,13 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import de.fampopprol.dhbwhorb.MainActivity
+import de.fampopprol.dhbwhorb.data.helpers.TimeHelper
 import de.fampopprol.dhbwhorb.services.widget.models.WidgetClassState
 import de.fampopprol.dhbwhorb.services.widget.models.WidgetUpNextState
 import de.fampopprol.dhbwhorb.widget.state.TimetableWidgetState
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /**
  * 2×2 layout – "Up Next / Current Class".
@@ -75,7 +79,7 @@ private fun UpNextSuccessContent(upNext: WidgetUpNextState) {
                 )
                 Spacer(modifier = GlanceModifier.height(4.dp))
                 Text(
-                    text = "Keine weiteren\nVorlesungen heute",
+                    text = "Keine anstehenden\nVorlesungen",
                     style = TextStyle(
                         color = GlanceTheme.colors.onBackground,
                         fontSize = 11.sp,
@@ -121,7 +125,7 @@ private fun LectureDetails(lecture: WidgetClassState, label: String, isOngoing: 
         )
         Spacer(modifier = GlanceModifier.height(4.dp))
         Text(
-            text = "${lecture.formattedStartTime} – ${lecture.formattedEndTime}",
+            text = lectureTimeText(lecture, today = TimeHelper.now().date),
             style = TextStyle(color = GlanceTheme.colors.secondary, fontSize = 11.sp),
         )
         Text(
@@ -129,6 +133,20 @@ private fun LectureDetails(lecture: WidgetClassState, label: String, isOngoing: 
             style = TextStyle(color = GlanceTheme.colors.secondary, fontSize = 11.sp),
         )
     }
+}
+
+/**
+ * "08:15 – 11:30", with the day in front once the next lecture is not today — "Morgen, 08:15 – …"
+ * or "13.03., 08:15 – …". Since `getUpNextState` looks past today, a bare time could otherwise
+ * be tomorrow's and read as today's.
+ */
+internal fun lectureTimeText(lecture: WidgetClassState, today: LocalDate): String {
+    val time = "${lecture.formattedStartTime} – ${lecture.formattedEndTime}"
+    val date = lecture.startTime.date
+    // Today, or a date not after it (a state stored before the timestamps were kept): time only.
+    if (date <= today) return time
+    val day = if (date == today.plus(1, DateTimeUnit.DAY)) "Morgen" else "${formatDate(date)}."
+    return "$day, $time"
 }
 
 @Composable

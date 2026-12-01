@@ -50,10 +50,14 @@ sealed class WidgetUpNextState {
     /** A lecture is currently in progress. */
     data class CurrentlyRunning(val lecture: WidgetClassState) : WidgetUpNextState()
 
-    /** No lecture is running; [lecture] is the next one starting today. */
+    /**
+     * No lecture is running; [lecture] is the next one — later today, or on the next day with
+     * lectures once today is over. Compare its [WidgetClassState.startTime] date with today to
+     * tell which, and show the day when it is not today.
+     */
     data class ComingUp(val lecture: WidgetClassState) : WidgetUpNextState()
 
-    /** All lectures for today are over (or there are none). */
+    /** Nothing left today and no lecture within the look-ahead window either. */
     data object NoMoreClassesToday : WidgetUpNextState()
 }
 

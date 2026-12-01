@@ -13,6 +13,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -181,6 +182,59 @@ class UpNextStateTest {
             clock = fixedClock(LocalDateTime(TODAY.year, TODAY.month, TODAY.day, 10, 0)),
         )
         assertIs<WidgetUpNextState.NoMoreClassesToday>(useCase.getUpNextState())
+    }
+
+    @Test
+    fun `today over falls back to the first class of tomorrow`() = runTest {
+        val repo = FakeWidgetLectureRepository(
+            listOf(
+                lecture(1, TODAY, startHour = 8, endHour = 10, shortName = "OVER"),
+                lecture(2, TOMORROW, startHour = 13, endHour = 15, shortName = "LATER"),
+                lecture(3, TOMORROW, startHour = 8, endHour = 10, shortName = "FIRST"),
+            )
+        )
+        // 18:00 – today's only lecture ended at 10:00
+        val useCase = WidgetTimetableUseCase(
+            repository = repo,
+            clock = fixedClock(LocalDateTime(TODAY.year, TODAY.month, TODAY.day, 18, 0)),
+        )
+        val state = useCase.getUpNextState()
+        assertIs<WidgetUpNextState.ComingUp>(state)
+        assertEquals("FIRST", state.lecture.shortName)
+        assertEquals(TOMORROW, state.lecture.startTime.date)
+        assertFalse(state.lecture.isOngoing)
+    }
+
+    @Test
+    fun `free day falls back to the next day with classes`() = runTest {
+        val repo = FakeWidgetLectureRepository(
+            listOf(lecture(1, DAY_AFTER, startHour = 9, endHour = 11, shortName = "FRIDAY"))
+        )
+        val useCase = WidgetTimetableUseCase(
+            repository = repo,
+            clock = fixedClock(LocalDateTime(TODAY.year, TODAY.month, TODAY.day, 10, 0)),
+        )
+        val state = useCase.getUpNextState()
+        assertIs<WidgetUpNextState.ComingUp>(state)
+        assertEquals("FRIDAY", state.lecture.shortName)
+        assertEquals(DAY_AFTER, state.lecture.startTime.date)
+    }
+
+    @Test
+    fun `remaining class today wins over tomorrow`() = runTest {
+        val repo = FakeWidgetLectureRepository(
+            listOf(
+                lecture(1, TOMORROW, startHour = 8, endHour = 10, shortName = "TOMORROW"),
+                lecture(2, TODAY, startHour = 16, endHour = 18, shortName = "TONIGHT"),
+            )
+        )
+        val useCase = WidgetTimetableUseCase(
+            repository = repo,
+            clock = fixedClock(LocalDateTime(TODAY.year, TODAY.month, TODAY.day, 12, 0)),
+        )
+        val state = useCase.getUpNextState()
+        assertIs<WidgetUpNextState.ComingUp>(state)
+        assertEquals("TONIGHT", state.lecture.shortName)
     }
 
     @Test
