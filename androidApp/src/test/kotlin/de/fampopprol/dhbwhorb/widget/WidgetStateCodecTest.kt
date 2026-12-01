@@ -108,6 +108,32 @@ class WidgetStateCodecTest {
         assertEquals(end, upNext.lecture.endTime)
     }
 
+    @Test
+    fun `a ComingUp stored before timestamps were kept decodes with the epoch placeholder`() {
+        val prefs = mutablePreferencesOf()
+        val cls = makeClass(name = "Statistik", start = "08:15", end = "11:30", location = "HOR-120")
+        WidgetStateCodec.encode(prefs, TimetableWidgetState.Success(WidgetUpNextState.ComingUp(cls), null, null))
+        prefs.remove(WidgetStateKeys.UP_NEXT_START_AT)
+        prefs.remove(WidgetStateKeys.UP_NEXT_END_AT)
+
+        val upNext = (WidgetStateCodec.decode(prefs) as TimetableWidgetState.Success).upNext
+        assertIs<WidgetUpNextState.ComingUp>(upNext)
+        assertEquals(kotlinx.datetime.LocalDateTime(1970, 1, 1, 0, 0), upNext.lecture.startTime)
+        assertEquals("Statistik", upNext.lecture.name)
+    }
+
+    @Test
+    fun `a malformed stored timestamp decodes with the epoch placeholder instead of failing`() {
+        val prefs = mutablePreferencesOf()
+        val cls = makeClass(name = "Statistik", start = "08:15", end = "11:30", location = "HOR-120")
+        WidgetStateCodec.encode(prefs, TimetableWidgetState.Success(WidgetUpNextState.ComingUp(cls), null, null))
+        prefs[WidgetStateKeys.UP_NEXT_START_AT] = "not a timestamp"
+
+        val upNext = (WidgetStateCodec.decode(prefs) as TimetableWidgetState.Success).upNext
+        assertIs<WidgetUpNextState.ComingUp>(upNext)
+        assertEquals(kotlinx.datetime.LocalDateTime(1970, 1, 1, 0, 0), upNext.lecture.startTime)
+    }
+
     // ── Up-next time text ────────────────────────────────────────────────────
 
     private val today = LocalDate(2026, 3, 11)

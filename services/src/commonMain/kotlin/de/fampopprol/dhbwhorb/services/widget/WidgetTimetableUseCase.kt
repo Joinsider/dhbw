@@ -62,11 +62,12 @@ class WidgetTimetableUseCase(
             .sortedBy { it.start }
 
         if (todayClasses.isEmpty()) {
-            val nextDay = findNextDayWithClasses(startingFrom = now.date.plus(1, DateTimeUnit.DAY))
-            val first = nextDay?.classes?.firstOrNull() ?: run {
+            val nextDay = findNextDayWithClasses(startingFrom = now.date.plus(1, DateTimeUnit.DAY)) ?: run {
                 Napier.d("No classes today or within look-ahead", tag = TAG)
                 return WidgetUpNextState.NoMoreClassesToday
             }
+            // findNextDayWithClasses never returns an empty day, and its classes are sorted.
+            val first = nextDay.classes.first()
             Napier.d("Today is over, next class: ${first.shortName} on ${nextDay.date}", tag = TAG)
             return WidgetUpNextState.ComingUp(first)
         }
