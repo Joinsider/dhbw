@@ -175,7 +175,7 @@
 
     <!-- Mensa Page -->
     <string name="mensa_title">Mensa</string>
-    <string name="mensa_canteen_subtitle">DHBW Campus Horb</string>
+    <string name="mensa_canteen_subtitle">Campus Horb</string>
     <string name="mensa_today">Today</string>
     <string name="mensa_previous_day">Previous day</string>
     <string name="mensa_next_day">Next day</string>
