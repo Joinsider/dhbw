@@ -31,3 +31,6 @@ dhbw-next-*.tar.gz
 *.pkg.tar.xz
 # fastlane run report
 /fastlane/report.xml
+
+# Eclipse/VS Code Java output (e.g. a copy of data/src/desktopMain/resources)
+/*/bin/
