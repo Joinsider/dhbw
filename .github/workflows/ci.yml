@@ -18,6 +18,13 @@ jobs:
   test-jvm:
     name: JVM Tests (Android + Desktop)
     runs-on: ubuntu-latest
+    # Spelled out because Dependabot runs get a read-only GITHUB_TOKEN unless the workflow asks
+    # for more: "Test Results" is a check run (checks: write) plus a PR comment
+    # (pull-requests: write), and the "Protect Main" ruleset requires it on every PR.
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
 
     steps:
       # ── Checkout ─────────────────────────────────────────────────────────────
@@ -103,12 +110,11 @@ jobs:
           retention-days: 14
 
       # ── Publish test results as PR check annotations ──────────────────────────
-      # Not on Dependabot PRs, and neither is the Sonar step below: those runs get a read-only
-      # GITHUB_TOKEN (creating the check run fails with 403) and no repository secrets (Sonar
-      # runs without SONAR_TOKEN). Both used to fail every Dependabot PR even when all tests
-      # passed. The test step above still gates the PR.
+      # Runs on Dependabot PRs too: "Test Results" is a required check of the "Protect Main"
+      # ruleset, and skipping it left every Dependabot PR waiting for it forever. The job's
+      # permissions block above is what lets a Dependabot run create the check run.
       - name: Publish test results
-        if: always() && github.actor != 'dependabot[bot]'
+        if: always()
         uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
         with:
           files: |
@@ -124,13 +130,22 @@ jobs:
       # Gradle model directly, so it can't drift out of sync the way hand-maintained paths in a
       # sonar-project.properties file can. Test/coverage tasks already ran above; this just
       # analyzes what's on disk.
+      #
+      # "SonarCloud Code Analysis" is a required check too, so this also runs on Dependabot PRs.
+      # Those runs see Dependabot secrets, not Actions secrets: SONAR_TOKEN has to exist in both
+      # (Settings → Secrets and variables → Actions, and → Dependabot). Without it the step says
+      # so instead of failing, and the required check stays pending until the secret is there.
       - name: SonarCloud analysis
-        if: always() && github.actor != 'dependabot[bot]'
+        if: always()
         env:
-          # Set SONAR_TOKEN in:  Settings → Secrets → Actions → New repository secret
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew sonar --no-daemon -Dsonar.scm.revision=${{ github.sha }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::warning::SONAR_TOKEN is not available to this run (for Dependabot PRs it must be a Dependabot secret); skipping the SonarCloud analysis."
+            exit 0
+          fi
+          ./gradlew sonar --no-daemon -Dsonar.scm.revision=${{ github.sha }}
 
   # ─────────────────────────────────────────────────────────────────────────────
   # Apple job: the shared framework, the Compose-free check, and the Xcode build.
