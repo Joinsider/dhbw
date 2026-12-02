@@ -19,7 +19,13 @@ kotlin {
     // desktop UI have in common.
     android {
         namespace = "de.fampopprol.dhbwhorb.composeapp"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        // Compose 1.13 AARs (material3 1.13 pulls them in) require compileSdk 37.1. The release
+        // build runs checkAndroidMainAarMetadata on this module too, not only on :androidApp.
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {
