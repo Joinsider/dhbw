@@ -1061,3 +1061,16 @@ jobs:
             });
 
             console.log(`✓ Published release v${version} (${tag})`);
+
+  # The Homebrew tap updates its cask from the published DMG. Called here rather than on
+  # `release: published`, which a release published with GITHUB_TOKEN does not trigger.
+  notify-homebrew:
+    name: Notify Homebrew tap
+    needs: [ create-release, clean-release ]
+    if: always() && needs.clean-release.result == 'success'
+    uses: ./.github/workflows/notify-tap.yml
+    with:
+      version: ${{ needs.create-release.outputs.tag }}
+    secrets:
+      TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+    permissions: {}

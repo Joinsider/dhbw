@@ -1,6 +1,18 @@
 name: Notify Homebrew Tap on Release
 
+# The release workflow calls this after it publishes: it publishes with GITHUB_TOKEN, and a
+# release published by that token starts no other workflow, so `release: published` never fired
+# for it. `release` stays for a release published by hand; workflow_dispatch to resend one.
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version tag to dispatch (e.g. v2.1.0)"
+        required: true
+        type: string
+    secrets:
+      TAP_GITHUB_TOKEN:
+        required: true
   release:
     types: [published]
   workflow_dispatch:
@@ -25,5 +37,5 @@ jobs:
           event-type: new-horb-studenten-app-release
           client-payload: |
             {
-              "version": "${{ github.event.release.tag_name || github.event.inputs.version }}"
+              "version": "${{ github.event.release.tag_name || inputs.version }}"
             }
