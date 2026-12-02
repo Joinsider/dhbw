@@ -20,7 +20,7 @@ name: Build macOS App
 # system refuses to launch the app.
 #
 # Secrets (environment secrets of `release-signing`, read by the sign job through its `environment:`;
-# the release workflow passes no secrets to this workflow):
+# the release workflow must call this with `secrets: inherit`, or they all read empty):
 #   MACOS_DEVID_P12_BASE64        Developer ID Application certificate + private key, base64 .p12
 #   MACOS_DEVID_P12_PASSWORD      password of that .p12
 #   MACOS_DEVID_PROFILE_BASE64    Developer ID provisioning profile for de.fampopprol.dhbw, base64
