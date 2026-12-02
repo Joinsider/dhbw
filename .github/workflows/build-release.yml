@@ -955,43 +955,46 @@ jobs:
           workflow="${GITHUB_WORKFLOW_REF%@*}"      # owner/repo/.github/workflows/build-release.yml
           identity="https://github.com/$GITHUB_WORKFLOW_REF"
           issuer="https://token.actions.githubusercontent.com"
-          one() { find . -maxdepth 1 -type f -name "$1" -printf '%f\n'; }
+          one() { local pattern="$1"; find . -maxdepth 1 -type f -name "$pattern" -printf '%f\n'; }
+          group() { local title="$1"; echo "::group::$title"; }
+          endgroup() { echo "::endgroup::"; }
           apk=$(one '*.apk'); aab=$(one '*.aab'); deb=$(one '*.deb'); dmg=$(one '*.dmg'); msi=$(one '*.msi')
 
-          echo "::group::Checksums"
+          group "Checksums"
           sha256sum --strict -c SHA256SUMS
           listed=$(wc -l < SHA256SUMS)
           present=$(find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name SHA256SUMS.sigstore.json | wc -l)
           [ "$listed" = "$present" ] || { echo "::error::SHA256SUMS lists $listed files, $present are present."; exit 1; }
-          echo "::endgroup::"
+          endgroup
 
-          echo "::group::cosign signature of SHA256SUMS"
+          group "cosign signature of SHA256SUMS"
           cosign verify-blob --bundle SHA256SUMS.sigstore.json \
             --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" SHA256SUMS
-          echo "::endgroup::"
+          endgroup
 
-          echo "::group::Build provenance"
+          group "Build provenance"
           for f in "$apk" "$aab" "$deb" "$dmg" "$msi" ./*.cdx.json SHA256SUMS; do
             gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" --bundle "$PROVENANCE_BUNDLE" \
               --signer-workflow "$workflow" --deny-self-hosted-runners > /dev/null
             echo "ok  $f"
           done
-          echo "::endgroup::"
+          endgroup
 
-          echo "::group::SBOM attestations"
+          group "SBOM attestations"
           check_sbom() {
-            gh attestation verify "$1" --repo "$GITHUB_REPOSITORY" --bundle "$2" \
+            local file="$1" bundle="$2"
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --bundle "$bundle" \
               --signer-workflow "$workflow" --predicate-type https://cyclonedx.org/bom > /dev/null
-            echo "ok  $1"
+            echo "ok  $file"
           }
           check_sbom "$apk" "$SBOM_ANDROID_BUNDLE"
           check_sbom "$aab" "$SBOM_ANDROID_BUNDLE"
           check_sbom "$deb" "$SBOM_DESKTOP_BUNDLE"
           check_sbom "$msi" "$SBOM_DESKTOP_BUNDLE"
           check_sbom "$dmg" "$SBOM_MACOS_BUNDLE"
-          echo "::endgroup::"
+          endgroup
 
-          echo "::group::Android signatures"
+          group "Android signatures"
           norm() { tr -d ': \n' | tr 'A-F' 'a-f'; }
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/apk-verify.txt"
           apk_cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-verify.txt" | norm)"
@@ -1004,11 +1007,11 @@ jobs:
               || { echo "::error::Signed with $apk_cert, which is not UPLOAD_CERT_SHA256."; exit 1; }
           fi
           echo "ok  $apk, $aab ($apk_cert)"
-          echo "::endgroup::"
+          endgroup
 
-          echo "::group::DEB"
+          group "DEB"
           dpkg-deb --info "$deb" | grep -E "Package:|Version:|Architecture:"
-          echo "::endgroup::"
+          endgroup
 
       - name: Upload all assets to draft release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
