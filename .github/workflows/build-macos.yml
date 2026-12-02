@@ -64,6 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
           fetch-tags: true
@@ -74,20 +75,14 @@ jobs:
           distribution: 'zulu'
           java-version: '21'
 
+      # No Gradle cache and no ~/.konan cache: this job builds what gets signed, and both caches
+      # can be written by pull-request runs of ci.yml (same key) — a poisoned Kotlin/Native
+      # toolchain would end up inside a notarized app. The toolchain (about 1 GB) is downloaded
+      # by the Xcode build phase instead, on every run.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-read-only: false
-
-      # Kotlin/Native's toolchain and dependencies, about 1 GB that would otherwise be downloaded
-      # by the Xcode build phase on every run.
-      - name: Cache Kotlin/Native
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: |
-            konan-${{ runner.os }}-
+          cache-disabled: true
 
       # The Xcode build phase runs Gradle, and every Gradle invocation configures :composeApp,
       # which carries the Android plugin — so even this build needs an SDK. Same step as ci.yml.

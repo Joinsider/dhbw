@@ -15,6 +15,8 @@ on:
         required: true
         type: string
 
+permissions: {}
+
 jobs:
   add-changelog:
     name: Write fastlane changelogs
@@ -24,7 +26,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -40,8 +42,9 @@ jobs:
       - name: Write English changelog
         env:
           CHANGELOG: ${{ github.event.inputs.changelog_en }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
-          FILE="fastlane/metadata/android/en-US/changelogs/${{ steps.version.outputs.version_code }}.txt"
+          FILE="fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt"
           mkdir -p "$(dirname "$FILE")"
           printf '%s\n' "$CHANGELOG" > "$FILE"
           echo "Written $FILE:"
@@ -50,16 +53,19 @@ jobs:
       - name: Write German changelog
         env:
           CHANGELOG: ${{ github.event.inputs.changelog_de }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
         run: |
-          FILE="fastlane/metadata/android/de-DE/changelogs/${{ steps.version.outputs.version_code }}.txt"
+          FILE="fastlane/metadata/android/de-DE/changelogs/$VERSION_CODE.txt"
           mkdir -p "$(dirname "$FILE")"
           printf '%s\n' "$CHANGELOG" > "$FILE"
           echo "Written $FILE:"
           cat "$FILE"
 
       - name: Commit & push changelogs
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          TARGET_BRANCH: ${{ github.ref_name }}
         run: |
-          VERSION_CODE="${{ steps.version.outputs.version_code }}"
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add \
@@ -69,7 +75,7 @@ jobs:
             echo "Changelog files are already up to date — nothing to commit."
           else
             git commit -m "chore: add fastlane changelogs for versionCode $VERSION_CODE"
-            git push origin HEAD:${{ github.ref_name }}
+            git push origin "HEAD:$TARGET_BRANCH"
           fi
 
 

@@ -33,6 +33,9 @@ on:
         required: false
         type: string
 
+# Every job states the token permissions it needs; nothing is granted workflow-wide.
+permissions: {}
+
 jobs:
   # -----------------------------------------------------------------------------
   # Version-bump job — runs when a PR is merged into main, or manually.
@@ -54,13 +57,15 @@ jobs:
       new_apple_build: ${{ steps.applebuild.outputs.new_build }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ssh-key: ${{ secrets.DEPLOY_KEY }}
 
       - name: Compute next semver
         id: semver
+        env:
+          BUMP_INPUT: ${{ github.event.inputs.bump }}
         run: |
           # ── Read current version (strip leading "v" if present) ──────────────
           CURRENT=$(grep -m1 -E '^[[:space:]]*versionName[[:space:]]*=' androidApp/build.gradle.kts \
@@ -68,7 +73,7 @@ jobs:
           echo "Current version: $CURRENT"
 
           # ── Determine bump type ───────────────────────────────────────────────
-          BUMP="${{ github.event.inputs.bump }}"
+          BUMP="$BUMP_INPUT"
           if [ -z "$BUMP" ]; then
             BUMP="patch"   # default for push / merge triggers
           fi
@@ -229,9 +234,10 @@ jobs:
 
       - name: Commit & push version bump
         if: steps.semver.outputs.skipped != 'true'
+        env:
+          NEW: ${{ steps.semver.outputs.new_version }}
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
-          NEW="${{ steps.semver.outputs.new_version }}"
-          TARGET_BRANCH="${{ github.base_ref || github.ref_name }}"
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add androidApp/build.gradle.kts composeApp/build.gradle.kts iosApp/Configuration/Config.xcconfig
@@ -244,10 +250,11 @@ jobs:
 
       - name: Write fastlane changelogs
         if: steps.semver.outputs.skipped != 'true' && github.event.inputs.changelog_en != ''
+        env:
+          VERSION_CODE: ${{ steps.versioncode.outputs.new_code }}
+          CHANGELOG_EN: ${{ github.event.inputs.changelog_en }}
+          CHANGELOG_DE: ${{ github.event.inputs.changelog_de }}
         run: |
-           VERSION_CODE="${{ steps.versioncode.outputs.new_code }}"
-           CHANGELOG_EN="${{ github.event.inputs.changelog_en }}"
-           CHANGELOG_DE="${{ github.event.inputs.changelog_de }}"
            
            if [ -z "$CHANGELOG_EN" ]; then
              echo "Skipping changelog write: no changelog_en provided"
@@ -268,8 +275,11 @@ jobs:
 
       - name: Commit changelog files
         if: steps.semver.outputs.skipped != 'true' && github.event.inputs.changelog_en != ''
+        env:
+          VERSION_CODE: ${{ steps.versioncode.outputs.new_code }}
+          NEW_VERSION: ${{ steps.semver.outputs.new_version }}
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
-           VERSION_CODE="${{ steps.versioncode.outputs.new_code }}"
            
            git config user.name  "github-actions[bot]"
            git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -280,8 +290,8 @@ jobs:
            if git diff --cached --quiet; then
              echo "No changelog changes to commit"
            else
-             git commit -m "chore: add multilingual release notes for v${{ steps.semver.outputs.new_version }}"
-             git push origin "HEAD:${{ github.base_ref || github.ref_name }}"
+             git commit -m "chore: add multilingual release notes for v$NEW_VERSION"
+             git push origin "HEAD:$TARGET_BRANCH"
            fi
 
   create-release:
@@ -296,7 +306,7 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       skipped: ${{ steps.check-tag.outputs.skipped }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -398,23 +408,27 @@ jobs:
     needs: create-release
     if: needs.create-release.outputs.skipped != 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: refs/tags/${{ needs.create-release.outputs.tag }}
           fetch-depth: 0
           fetch-tags: true
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'zulu'
           java-version: '21'
 
+      # Release builds never restore a cache (cache poisoning), see build-android.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-read-only: false
+          cache-disabled: true
 
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y fakeroot
@@ -463,7 +477,7 @@ jobs:
 
 
       - name: Upload DEB artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb-amd64
           path: ${{ steps.rename-deb.outputs.deb_renamed || steps.find-deb.outputs.deb_file }}
@@ -484,158 +498,220 @@ jobs:
       ref: refs/tags/${{ needs.create-release.outputs.tag }}
       version: ${{ needs.create-release.outputs.version }}
       retention-days: 1
-    secrets: inherit
+    # No `secrets: inherit`: the signing secrets are environment secrets of release-signing,
+    # which build-macos.yml's sign job reads through its own `environment:`.
+    permissions:
+      contents: read
 
-  build-android-apk:
+  # -----------------------------------------------------------------------------
+  # Android, in two jobs on two runners, the way build-macos.yml does it:
+  #
+  #   build-android  Runs Gradle, and with it every Kotlin and Android plugin and dependency.
+  #                  It has no secrets and produces the unsigned APK and AAB: the same output a
+  #                  reproducible-build check (IzzyOnDroid) rebuilds from the tag.
+  #   sign-android   A fresh runner in the `release-signing` environment that never runs Gradle.
+  #                  It signs with apksigner and jarsigner and checks the result.
+  #
+  # The APK is signed with scheme v2 only and its alignment preserved, which is what AGP did:
+  # the release APK stays the unsigned build plus a signing block, so apksigcopier can still
+  # move its signature onto a rebuild. The AAB carries the upload key; Google Play re-signs it.
+  # -----------------------------------------------------------------------------
+  build-android:
+    name: Build Android (unsigned APK and AAB)
     needs: create-release
     if: needs.create-release.outputs.skipped != 'true'
     runs-on: ubuntu-latest
-    # The upload keystore is an environment secret of release-signing, see build-macos.yml.
-    environment: release-signing
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ needs.create-release.outputs.tag }}
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'zulu'
           java-version: '21'
 
+      # Release builds never restore a cache: an entry written by a pull-request run would
+      # otherwise end up inside a signed release (cache poisoning).
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
 
-      - name: Decode Keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+      # Without SIGNING_KEYSTORE_PATH androidApp/build.gradle.kts sets no signing config.
+      - name: Build unsigned APK and AAB
+        run: ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease
+
+      - name: Collect the unsigned outputs
         run: |
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > keystore.jks
-
-      - name: Build Signed APK
-        env:
-          SIGNING_KEYSTORE_PATH: ${{ github.workspace }}/keystore.jks
-          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ vars.UPLOAD_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew :androidApp:assembleRelease
-
-      - name: Find APK file
-        id: find-apk
-        run: |
-          APK_FILE=$(find androidApp/build/outputs/apk/release -name "*.apk" -type f ! -name "*unsigned*" | head -n 1)
-          if [ -z "$APK_FILE" ]; then
-            echo "Error: No signed APK file found"
+          set -euo pipefail
+          out="$RUNNER_TEMP/android-unsigned"
+          mkdir -p "$out"
+          cp androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk "$out/app-release-unsigned.apk"
+          cp androidApp/build/outputs/bundle/release/androidApp-release.aab "$out/app-release-unsigned.aab"
+          # A signature here would mean a key reached the job that must not have one.
+          if unzip -l "$out/app-release-unsigned.aab" | grep -qE ' META-INF/[^/]+\.(RSA|EC|DSA)$'; then
+            echo "::error::The AAB is already signed, but this job has no keystore."
             exit 1
           fi
-          echo "apk_file=$APK_FILE" >> $GITHUB_OUTPUT
-          echo "apk_name=$(basename $APK_FILE)" >> $GITHUB_OUTPUT
+          sha256sum "$out"/*
 
-      - name: Rename APK
-        id: rename-apk
-        run: |
-          VERSION="${{ needs.create-release.outputs.version }}"
-          ORIGINAL_APK="${{ steps.find-apk.outputs.apk_file }}"
-          APK_DIR=$(dirname "$ORIGINAL_APK")
-          RENAMED_APK="$APK_DIR/horb-studenten-app-release-v$VERSION.apk"
-          cp "$ORIGINAL_APK" "$RENAMED_APK"
-          echo "renamed_apk=$RENAMED_APK" >> $GITHUB_OUTPUT
-          echo "renamed_apk_name=horb-studenten-app-release-v$VERSION.apk" >> $GITHUB_OUTPUT
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
+      - name: Upload unsigned outputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: apk-android
-          path: ${{ steps.rename-apk.outputs.renamed_apk }}
+          name: android-unsigned
+          path: ${{ runner.temp }}/android-unsigned/
           retention-days: 1
+          if-no-files-found: error
 
-      - name: Cleanup Keystore
-        if: always()
-        run: rm -f keystore.jks
-
-  # ---------------------------------------------------------------------------
-  # Build signed AAB — Google Play Store upload
-  # Uses the Play Store upload key (UPLOAD_*) which is separate from the APK
-  # signing key (SIGNING_*).  Google re-signs the AAB with the app signing key
-  # after it passes review, so only the upload key is needed here.
-  # ---------------------------------------------------------------------------
-  build-android-aab:
-    name: Build Android AAB (Play Store)
-    needs: create-release
-    if: needs.create-release.outputs.skipped != 'true'
+  sign-android:
+    name: Sign Android (APK and AAB)
+    needs: [ create-release, build-android ]
     runs-on: ubuntu-latest
+    # The upload keystore is an environment secret of release-signing, which only main and v* tags
+    # may use. Nothing from the repository is checked out or run here.
     environment: release-signing
+    permissions: {}
+    env:
+      BUILD_TOOLS: '36.0.0'
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: refs/tags/${{ needs.create-release.outputs.tag }}
-          fetch-depth: 0
-          fetch-tags: true
+      - name: Check signing secrets
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ vars.UPLOAD_KEY_ALIAS }}
+        run: |
+          missing=0
+          for name in UPLOAD_KEYSTORE_BASE64 UPLOAD_KEYSTORE_PASSWORD UPLOAD_KEY_PASSWORD UPLOAD_KEY_ALIAS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set."
+              missing=1
+            fi
+          done
+          exit "$missing"
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v6
+      - name: Download unsigned outputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          distribution: 'zulu'
-          java-version: '21'
+          name: android-unsigned
+          path: ${{ runner.temp }}/unsigned
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Install build-tools
+        run: |
+          set -euo pipefail
+          if [ ! -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$BUILD_TOOLS" > /dev/null
+          fi
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" --version
 
       - name: Decode upload keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
         run: |
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > upload-keystore.jks
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
 
-      - name: Build signed AAB
+      - name: Sign APK and AAB
         env:
-          SIGNING_KEYSTORE_PATH: ${{ github.workspace }}/upload-keystore.jks
-          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ vars.UPLOAD_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew :androidApp:bundleRelease
-
-      - name: Find AAB file
-        id: find-aab
+          VERSION: ${{ needs.create-release.outputs.version }}
+          KEY_ALIAS: ${{ vars.UPLOAD_KEY_ALIAS }}
+          KS_PASS: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
-          AAB_FILE=$(find androidApp/build/outputs/bundle/release -name "*.aab" -type f | head -n 1)
-          if [ -z "$AAB_FILE" ]; then
-            echo "Error: No AAB file found"
-            exit 1
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          mkdir -p "$RUNNER_TEMP/signed/apk" "$RUNNER_TEMP/signed/aab"
+          apk="$RUNNER_TEMP/signed/apk/horb-studenten-app-release-v$VERSION.apk"
+          aab="$RUNNER_TEMP/signed/aab/horb-studenten-app-release-v$VERSION.aab"
+
+          # apksigner must never see an unaligned APK: aligning after signing breaks the signature.
+          "$bt/zipalign" -c -P 16 4 "$RUNNER_TEMP/unsigned/app-release-unsigned.apk"
+          "$bt/apksigner" sign \
+            --ks "$RUNNER_TEMP/upload.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
+            --alignment-preserved \
+            --v1-signing-enabled false --v2-signing-enabled true \
+            --v3-signing-enabled false --v4-signing-enabled false \
+            --out "$apk" "$RUNNER_TEMP/unsigned/app-release-unsigned.apk"
+
+          cp "$RUNNER_TEMP/unsigned/app-release-unsigned.aab" "$aab"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" \
+            -storepass:env KS_PASS -keypass:env KEY_PASS \
+            -digestalg SHA-256 "$aab" "$KEY_ALIAS"
+
+      # Checks the files that will be uploaded: both signatures valid, both made with the same
+      # certificate, and — once the repository variable UPLOAD_CERT_SHA256 is set — that it is the
+      # expected one, so a swapped keystore secret cannot slip a different key into a release.
+      - name: Verify signatures and certificate
+        env:
+          VERSION: ${{ needs.create-release.outputs.version }}
+          EXPECTED_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          apk="$RUNNER_TEMP/signed/apk/horb-studenten-app-release-v$VERSION.apk"
+          aab="$RUNNER_TEMP/signed/aab/horb-studenten-app-release-v$VERSION.aab"
+          norm() { tr -d ': \n' | tr 'A-F' 'a-f'; }
+
+          "$bt/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/apk-verify.txt"
+          grep -qx 'Verified using v2 scheme (APK Signature Scheme v2): true' "$RUNNER_TEMP/apk-verify.txt"
+          grep -qx 'Number of signers: 1' "$RUNNER_TEMP/apk-verify.txt"
+          apk_cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-verify.txt" | norm)"
+
+          jarsigner -verify "$aab" | tee "$RUNNER_TEMP/aab-verify.txt"
+          grep -q '^jar verified\.' "$RUNNER_TEMP/aab-verify.txt"
+          aab_cert="$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | norm)"
+
+          [[ "$apk_cert" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::No certificate digest in the APK."; exit 1; }
+          [ "$apk_cert" = "$aab_cert" ] || { echo "::error::APK ($apk_cert) and AAB ($aab_cert) are signed with different certificates."; exit 1; }
+
+          if [ -n "$EXPECTED_CERT_SHA256" ]; then
+            expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | norm)"
+            [ "$apk_cert" = "$expected" ] || { echo "::error::Signed with $apk_cert, expected $expected (UPLOAD_CERT_SHA256)."; exit 1; }
+            echo "Certificate matches UPLOAD_CERT_SHA256."
+          else
+            echo "::warning::Repository variable UPLOAD_CERT_SHA256 is not set; the certificate is not pinned. It is $apk_cert."
           fi
-          echo "aab_file=$AAB_FILE" >> $GITHUB_OUTPUT
+          sha256sum "$apk" "$aab"
 
-      - name: Rename AAB
-        id: rename-aab
-        run: |
-          VERSION="${{ needs.create-release.outputs.version }}"
-          ORIGINAL_AAB="${{ steps.find-aab.outputs.aab_file }}"
-          AAB_DIR=$(dirname "$ORIGINAL_AAB")
-          RENAMED_AAB="$AAB_DIR/horb-studenten-app-release-v$VERSION.aab"
-          cp "$ORIGINAL_AAB" "$RENAMED_AAB"
-          echo "renamed_aab=$RENAMED_AAB" >> $GITHUB_OUTPUT
+      - name: Upload signed APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-android
+          path: ${{ runner.temp }}/signed/apk/
+          retention-days: 1
+          if-no-files-found: error
 
-      - name: Upload AAB artifact
-        uses: actions/upload-artifact@v7
+      - name: Upload signed AAB
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aab-android
-          path: ${{ steps.rename-aab.outputs.renamed_aab }}
+          path: ${{ runner.temp }}/signed/aab/
           retention-days: 1
+          if-no-files-found: error
 
-      - name: Cleanup upload keystore
+      - name: Remove keystore
         if: always()
-        run: rm -f upload-keystore.jks
+        run: rm -f "$RUNNER_TEMP/upload.jks"
 
   build-msi-app:
     needs:
       - create-release
     if: needs.create-release.outputs.skipped != 'true'
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: refs/tags/${{ needs.create-release.outputs.tag }}
           fetch-depth: 0
           fetch-tags: true
@@ -645,15 +721,16 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'zulu'
           java-version: '21'
 
+      # Release builds never restore a cache (cache poisoning), see build-android.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-read-only: false
+          cache-disabled: true
 
       - name: Build MSI package
         run: ./gradlew.bat :composeApp:packageMsi
@@ -689,7 +766,7 @@ jobs:
           Write-Host "✅ Renamed MSI to $(Split-Path -Leaf $newName)"
 
       - name: Upload MSI artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: msi-package
           path: ${{ steps.find-downloaded-msi.outputs.msi_path }}
@@ -699,8 +776,7 @@ jobs:
     name: Publish Release
     needs:
       - create-release
-      - build-android-apk
-      - build-android-aab
+      - sign-android
       - build-deb-amd64
       - build-dmg-macos
       - build-msi-app
@@ -746,12 +822,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Publish release (remove draft)
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TAG: ${{ needs.create-release.outputs.tag }}
+          VERSION: ${{ needs.create-release.outputs.version }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const tag     = '${{ needs.create-release.outputs.tag }}';
-            const version = '${{ needs.create-release.outputs.version }}';
+            const tag     = process.env.TAG;
+            const version = process.env.VERSION;
 
             const { data: release } = await github.rest.repos.getReleaseByTag({
               owner: context.repo.owner,

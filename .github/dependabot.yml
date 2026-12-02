@@ -9,7 +9,31 @@ updates:
       interval: "weekly"
       day: "monday"
       time: "09:00"
+    # A release has to be a week old before it is proposed: compromised versions are
+    # usually found and pulled within days.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     target-branch: "main"
+    reviewers:
+      - "Joinsider"
+
+  # Actions are pinned to commit SHAs; Dependabot moves the SHA and the version comment together.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    # A release has to be a week old before it is proposed: compromised versions are
+    # usually found and pulled within days.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    target-branch: "main"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
     reviewers:
       - "Joinsider"

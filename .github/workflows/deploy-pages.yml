@@ -1,7 +1,10 @@
 name: Deploy APT Repository to GitHub Pages
 
 on:
-  workflow_run:
+  # Not `release: published`: the release workflow publishes with GITHUB_TOKEN, and events caused
+  # by that token start no other workflow. This run checks out the default branch, never the
+  # triggering run's code, and takes the DEB from the published release.
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows: ["Build and Release Multi-Platform Packages"]
     types:
       - completed
@@ -18,15 +21,16 @@ jobs:
   deploy-apt-repo:
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # The signing key is given only to the two steps that use it, and the keyring is deleted
+    # before any third-party action runs.
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
-      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           lfs: true
 
       - name: Download DEB from latest release
@@ -164,10 +168,15 @@ jobs:
           cat "$RUNNER_TEMP/release-checksums" >> Release
 
       - name: Import GPG key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           echo "$GPG_PRIVATE_KEY" | gpg --batch --yes --pinentry-mode loopback --passphrase "$GPG_PASSPHRASE" --import
 
       - name: Sign Release file
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           cd public/dists/stable
           
@@ -195,11 +204,15 @@ jobs:
               --output InRelease \
               Release
 
-      - name: Export public GPG key
+      - name: Export public GPG key and remove the keyring
         run: |
-          gpg --armor --export $GPG_KEY_ID > public/pubkey.gpg
+          gpg --armor --export "$GPG_KEY_ID" > public/pubkey.gpg
+          gpgconf --kill all
+          rm -rf "$HOME/.gnupg"
 
       - name: Create index.html
+        env:
+          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
           cat > public/index.html << 'EOF'
           <!DOCTYPE html>
@@ -217,10 +230,10 @@ jobs:
               <p>Add this repository to your Debian/Ubuntu system (AMD64 only):</p>
           
               <h2>Step 1: Add GPG Key</h2>
-              <pre>wget -O- https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pubkey.gpg | sudo gpg --dearmor -o /usr/share/keyrings/horb-studenten-app.gpg</pre>
+              <pre>wget -O- __BASE_URL__/pubkey.gpg | sudo gpg --dearmor -o /usr/share/keyrings/horb-studenten-app.gpg</pre>
           
               <h2>Step 2: Add Repository</h2>
-              <pre>echo "deb [arch=amd64 signed-by=/usr/share/keyrings/horb-studenten-app.gpg] https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }} stable main" | sudo tee /etc/apt/sources.list.d/horb-studenten-app.list</pre>
+              <pre>echo "deb [arch=amd64 signed-by=/usr/share/keyrings/horb-studenten-app.gpg] __BASE_URL__ stable main" | sudo tee /etc/apt/sources.list.d/horb-studenten-app.list</pre>
           
               <h2>Step 3: Install / Upgrade</h2>
               <pre>sudo apt update
@@ -231,6 +244,7 @@ jobs:
           </body>
           </html>
           EOF
+          sed -i "s|__BASE_URL__|$BASE_URL|g" public/index.html
 
       - name: Generate directory listings
         uses: gacts/directory-listing@dbce3ff489d0e8689b0c45c6a63fe28b2a23ca66 # v1.0.6
@@ -241,13 +255,13 @@ jobs:
             **/.git*
 
       - name: Setup Pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: 'public'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
