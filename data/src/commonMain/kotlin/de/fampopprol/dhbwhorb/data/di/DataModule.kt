@@ -26,6 +26,8 @@ import de.fampopprol.dhbwhorb.data.repository.SessionRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.TimetableRepositoryImpl
 import de.fampopprol.dhbwhorb.data.storage.credentials.CredentialsStorageProvider
 import de.fampopprol.dhbwhorb.data.storage.database.AppDatabase
+import de.fampopprol.dhbwhorb.data.storage.database.RoomTransactionRunner
+import de.fampopprol.dhbwhorb.data.storage.database.TransactionRunner
 import de.fampopprol.dhbwhorb.data.storage.preferences.NotificationPreferences
 import de.fampopprol.dhbwhorb.data.storage.preferences.NotificationPreferencesInteractor
 import de.fampopprol.dhbwhorb.data.storage.preferences.ThemePreferences
@@ -118,6 +120,7 @@ val dataModule = module {
     single { DualisPageGateway(apiClient = get(), sessionManager = get(), reAuthenticator = get()) }
 
     // DAOs, so consumers depend on the DAO they use rather than the whole database.
+    single<TransactionRunner> { RoomTransactionRunner(get()) }
     single { get<AppDatabase>().lectureDao() }
     single { get<AppDatabase>().lecturerDao() }
     single { get<AppDatabase>().lectureLecturerCrossRefDao() }
@@ -134,7 +137,8 @@ val dataModule = module {
             gateway = get(),
             lectureEventDao = get(),
             lecturerDao = get(),
-            lectureLecturerCrossRefDao = get()
+            lectureLecturerCrossRefDao = get(),
+            transactions = get()
         )
     }
 
