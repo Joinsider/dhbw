@@ -1,3 +1,4 @@
+# Horb Studenten App
 This is a Kotlin Multiplatform project targeting Android, iOS, macOS and Desktop (JVM: Linux and Windows).
 
 Android, Windows, Linux and macOS builds are provided. The iOS and macOS app is a native SwiftUI app

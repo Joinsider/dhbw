@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The default rules, minus two historic files that hold no secret: the IDE's Copilot migration
+# state (UUIDs that look like keys) and a session note quoting a KeyStoreException message.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives in history"
+paths = [
+  '''(^|/)\.idea/copilot\.data\.migration\..*\.xml$''',
+  '''(^|/)CRITICAL_FIXES_SESSION_ID\.md$''',
+]

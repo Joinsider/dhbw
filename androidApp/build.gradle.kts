@@ -72,7 +72,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            // Signed only when a keystore is given. The release workflow builds without one, in a
+            // job that has no secrets, and signs the result with apksigner/jarsigner in a separate
+            // job; reproducible-build checks rebuild the same unsigned output.
+            if (System.getenv("SIGNING_KEYSTORE_PATH") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
