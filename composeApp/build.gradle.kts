@@ -227,7 +227,7 @@ compose.desktop {
             // the launcher. Up to 3.0.7 it was dhbw-horb-student-app; the apt repository publishes a
             // transitional package under the old name (deploy-pages.yml) so existing installs move.
             packageName = "horb-studenten-app"
-            packageVersion = "3.0.7"
+            packageVersion = "3.1.0"
             // Avoid SSL trust chain issues in packaged apps caused by missing JDK modules.
             includeAllModules = true
             modules(
@@ -323,7 +323,7 @@ kover {
 // Custom fat JAR task - simple and reliable
 val packageFatJar by tasks.registering(Jar::class) {
     archiveBaseName.set("horb-studenten-app")
-    archiveVersion.set("3.0.7")
+    archiveVersion.set("3.1.0")
     archiveClassifier.set("all")
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
