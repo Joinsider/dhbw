@@ -37,7 +37,7 @@ jobs:
       - name: Install actionlint
         run: |
           TARBALL="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          curl -fsSLo "$RUNNER_TEMP/$TARBALL" \
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/$TARBALL" \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/$TARBALL"
           echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/$TARBALL" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$TARBALL" -C "$RUNNER_TEMP" actionlint
@@ -81,7 +81,7 @@ jobs:
       - name: Install gitleaks
         run: |
           TARBALL="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          curl -fsSLo "$RUNNER_TEMP/$TARBALL" \
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/$TARBALL" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$TARBALL"
           echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$TARBALL" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$TARBALL" -C "$RUNNER_TEMP" gitleaks
