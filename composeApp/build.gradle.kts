@@ -19,7 +19,13 @@ kotlin {
     // desktop UI have in common.
     android {
         namespace = "de.fampopprol.dhbwhorb.composeapp"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        // Compose 1.13 AARs (material3 1.13 pulls them in) require compileSdk 37.1. The release
+        // build runs checkAndroidMainAarMetadata on this module too, not only on :androidApp.
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {
@@ -220,7 +226,7 @@ compose.desktop {
             // the launcher. Up to 3.0.7 it was dhbw-horb-student-app; the apt repository publishes a
             // transitional package under the old name (deploy-pages.yml) so existing installs move.
             packageName = "horb-studenten-app"
-            packageVersion = "3.1.0"
+            packageVersion = "3.0.7"
             // Avoid SSL trust chain issues in packaged apps caused by missing JDK modules.
             includeAllModules = true
             modules(
@@ -316,7 +322,7 @@ kover {
 // Custom fat JAR task - simple and reliable
 val packageFatJar by tasks.registering(Jar::class) {
     archiveBaseName.set("horb-studenten-app")
-    archiveVersion.set("3.1.0")
+    archiveVersion.set("3.0.7")
     archiveClassifier.set("all")
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE

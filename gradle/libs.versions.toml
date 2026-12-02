@@ -4,8 +4,8 @@
 #noinspection AndroidGradlePluginVersion
 agp = "9.5.3"
 android-compileSdk = "37"
-# Compose 1.13 AARs require compileSdk 37.1 from the app (checkDebugAarMetadata); only :androidApp
-# runs that check, so only it sets the minor level.
+# Compose 1.13 AARs require compileSdk 37.1 from every module that depends on them: :androidApp
+# (checkReleaseAarMetadata) and :composeApp (checkAndroidMainAarMetadata, run by release builds).
 android-compileSdkMinor = "1"
 android-minSdk = "24"
 android-targetSdk = "36"
