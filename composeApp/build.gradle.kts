@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.composeHotReload)
     alias(libs.plugins.kover)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.cyclonedx)
 }
 
 kotlin {
@@ -345,4 +346,17 @@ val packageFatJar by tasks.registering(Jar::class) {
             if (it.isDirectory) it else zipTree(it)
         }
     })
+}
+
+// SBOM of the desktop app (DEB and MSI), attached to every release next to the package it
+// describes and attested to it (see the release workflow). Only the configuration that
+// ends up in the package is scanned, not tests or build tooling.
+tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+    includeConfigs = listOf("desktopRuntimeClasspath")
+    projectType = org.cyclonedx.model.Component.Type.APPLICATION
+    componentName = "horb-studenten-app-desktop"
+    componentVersion = provider { compose.desktop.application.nativeDistributions.packageVersion!! }
+    failOnUnresolvedDependencies = true
+    jsonOutput = layout.buildDirectory.file("reports/sbom/desktop.cdx.json")
+    xmlOutput.convention(null as RegularFile?)
 }

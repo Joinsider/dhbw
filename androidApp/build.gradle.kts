@@ -16,6 +16,7 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kover)
+    alias(libs.plugins.cyclonedx)
 }
 
 kotlin {
@@ -130,4 +131,17 @@ kover {
             add("debug")
         }
     }
+}
+
+// SBOM of the Android app (APK and AAB), attached to every release next to the package it
+// describes and attested to it (see the release workflow). Only the configuration that
+// ends up in the package is scanned, not tests or build tooling.
+tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+    includeConfigs = listOf("releaseRuntimeClasspath")
+    projectType = org.cyclonedx.model.Component.Type.APPLICATION
+    componentName = "horb-studenten-app-android"
+    componentVersion = provider { android.defaultConfig.versionName!!.removePrefix("v") }
+    failOnUnresolvedDependencies = true
+    jsonOutput = layout.buildDirectory.file("reports/sbom/android.cdx.json")
+    xmlOutput.convention(null as RegularFile?)
 }

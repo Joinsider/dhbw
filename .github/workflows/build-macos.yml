@@ -19,8 +19,8 @@ name: Build macOS App
 # keychain-access-groups entitlement is restricted on macOS, and without an embedded profile the
 # system refuses to launch the app.
 #
-# Secrets (environment secrets of `release-signing`; the release workflow passes them with
-# `secrets: inherit`, and the environment's own secrets win over repository secrets of the same name):
+# Secrets (environment secrets of `release-signing`, read by the sign job through its `environment:`;
+# the release workflow passes no secrets to this workflow):
 #   MACOS_DEVID_P12_BASE64        Developer ID Application certificate + private key, base64 .p12
 #   MACOS_DEVID_P12_PASSWORD      password of that .p12
 #   MACOS_DEVID_PROFILE_BASE64    Developer ID provisioning profile for de.fampopprol.dhbw, base64
@@ -193,6 +193,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/unsigned"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/unsigned/app.zip"
           echo "Archived $(basename "$app")"
+
+      # The Kotlin dependencies linked into Shared.framework; the Swift app has none of its own.
+      # The release workflow attaches it next to the DMG and attests it to the DMG.
+      - name: Generate SBOM (Shared.framework)
+        run: ./gradlew :shared:cyclonedxDirectBom --no-daemon
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-macos
+          path: shared/build/reports/sbom/macos-shared.cdx.json
+          retention-days: ${{ inputs.retention-days || 14 }}
+          if-no-files-found: error
 
       # Not a release asset: the release workflow downloads only the artifacts it names.
       - name: Upload unsigned app

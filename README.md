@@ -11,7 +11,9 @@ desktop app (`./gradlew :composeApp:packageDistributionForCurrentOS`), and `iosA
 app for iOS and macOS. `AGENTS.md` describes the module layout.
 
 # Releases:
-You can find the current version under [Releases](https://github.com/Joinsider/dhbw/releases)
+You can find the current version under [Releases](https://github.com/Joinsider/dhbw/releases).
+Each release has signed checksums, SBOMs and build attestations; how to check them is in
+[documentation/release-verification.md](documentation/release-verification.md).
 
 # Installation:
 
