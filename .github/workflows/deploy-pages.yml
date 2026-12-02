@@ -184,7 +184,7 @@ jobs:
           rm -f Release.gpg InRelease
           
           # Create Release.gpg
-          echo "$GPG_PASSPHRASE" | gpg --default-key $GPG_KEY_ID \
+          echo "$GPG_PASSPHRASE" | gpg --default-key "$GPG_KEY_ID" \
               --batch \
               --yes \
               --pinentry-mode loopback \
@@ -195,7 +195,7 @@ jobs:
               Release
           
           # Create InRelease
-          echo "$GPG_PASSPHRASE" | gpg --default-key $GPG_KEY_ID \
+          echo "$GPG_PASSPHRASE" | gpg --default-key "$GPG_KEY_ID" \
               --batch \
               --yes \
               --pinentry-mode loopback \

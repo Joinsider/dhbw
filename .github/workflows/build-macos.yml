@@ -120,7 +120,7 @@ jobs:
       # Xcode is the default, so it is selected explicitly and the job fails if there is none.
       - name: Select Xcode 26
         run: |
-          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -z "$xcode" ]; then
             echo "::error::No Xcode 26 on this runner image; the macOS 26 SDK is required."
             ls -d /Applications/Xcode*.app || true
@@ -158,9 +158,11 @@ jobs:
           fi
 
           echo "Version $XC_VERSION ($XC_BUILD) -> $DMG_NAME"
-          echo "marketing_version=$XC_VERSION" >> "$GITHUB_OUTPUT"
-          echo "build_number=$XC_BUILD"        >> "$GITHUB_OUTPUT"
-          echo "dmg_name=$DMG_NAME"            >> "$GITHUB_OUTPUT"
+          {
+            echo "marketing_version=$XC_VERSION"
+            echo "build_number=$XC_BUILD"
+            echo "dmg_name=$DMG_NAME"
+          } >> "$GITHUB_OUTPUT"
 
       # ARCHS=arm64 because the Kotlin framework is built for macosArm64 only; the Xcode build
       # phase runs :shared:embedAndSignAppleFrameworkForXcode for that slice. Nothing is signed
@@ -243,7 +245,7 @@ jobs:
       # Xcode is the default, so it is selected explicitly and the job fails if there is none.
       - name: Select Xcode 26
         run: |
-          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -z "$xcode" ]; then
             echo "::error::No Xcode 26 on this runner image; the macOS 26 SDK is required."
             ls -d /Applications/Xcode*.app || true
@@ -283,7 +285,9 @@ jobs:
           security create-keychain -p "$KEYCHAIN_SECRET" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
           security unlock-keychain -p "$KEYCHAIN_SECRET" "$KEYCHAIN"
-          # Keep the default keychains searchable alongside the temporary one.
+          # Keep the default keychains searchable alongside the temporary one. The list is split
+          # into words on purpose: one argument per keychain path.
+          # shellcheck disable=SC2046
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
 
           # Apple's Developer ID G2 intermediate, so codesign can build the chain on a fresh runner.
