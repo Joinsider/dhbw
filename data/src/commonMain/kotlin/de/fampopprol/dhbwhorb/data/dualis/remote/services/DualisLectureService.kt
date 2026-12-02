@@ -15,6 +15,7 @@ import de.fampopprol.dhbwhorb.data.dualis.remote.parser.TimetableParser
 import de.fampopprol.dhbwhorb.data.dualis.remote.parser.temp_models.TempLectureModel
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.SessionManager
 import de.fampopprol.dhbwhorb.data.helpers.TimeHelper
+import de.fampopprol.dhbwhorb.data.storage.database.TransactionRunner
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureEventDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureLecturerCrossRefDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LecturerDao
@@ -50,6 +51,11 @@ open class DualisLectureService(
     private val lectureEventDao: LectureEventDao,
     private val lecturerDao: LecturerDao,
     private val lectureLecturerCrossRefDao: LectureLecturerCrossRefDao,
+    /**
+     * Makes [saveLecturesToDatabase] atomic. [TransactionRunner.Direct] is only for tests with
+     * in-memory DAOs; the Koin graph binds [de.fampopprol.dhbwhorb.data.storage.database.RoomTransactionRunner].
+     */
+    private val transactions: TransactionRunner = TransactionRunner.Direct,
     private val timetableParser: TimetableParser = TimetableParser(),
     private val htmlParser: HtmlParser = HtmlParser()
 ) {
@@ -225,31 +231,41 @@ open class DualisLectureService(
         return try {
             pruneExpiredLectures()
 
-            // Replace rather than merge: a cancelled lecture has to disappear.
-            lectureEventDao.deleteInRange(weekStart, weekEnd)
-
-            val saved = lectures.map { lecture ->
-                val insertedId = lectureEventDao.insert(lecture)
-
-                lecture.lecturers.orEmpty()
-                    .filter { it.isNotBlank() }
-                    .forEach { lecturerName ->
-                        lectureLecturerCrossRefDao.insert(
-                            LectureLecturerCrossRef(
-                                lectureId = insertedId,
-                                lecturerId = findOrCreateLecturer(lecturerName)
-                            )
-                        )
-                    }
-
-                lecture.copy(lectureId = insertedId).apply { lecturers = lecture.lecturers }
-            }
+            // Replace rather than merge: a cancelled lecture has to disappear. One transaction, so
+            // nobody reading the week in between sees it empty or cut off after the morning, and
+            // two writers of the same week (screen and change monitor) cannot interleave.
+            val saved = transactions.inTransaction { replaceWeek(lectures, weekStart, weekEnd) }
 
             Napier.d("Saved ${saved.size} lectures for $weekStart..$weekEnd", tag = TAG)
             Outcome.Ok(saved)
         } catch (e: Exception) {
             Napier.e("Could not save lectures: ${e.message}", e, tag = TAG)
             Outcome.Err(AppError.Storage("saving the timetable: ${e.message}"))
+        }
+    }
+
+    private suspend fun replaceWeek(
+        lectures: List<LectureEventEntity>,
+        weekStart: LocalDateTime,
+        weekEnd: LocalDateTime
+    ): List<LectureEventEntity> {
+        lectureEventDao.deleteInRange(weekStart, weekEnd)
+
+        return lectures.map { lecture ->
+            val insertedId = lectureEventDao.insert(lecture)
+
+            lecture.lecturers.orEmpty()
+                .filter { it.isNotBlank() }
+                .forEach { lecturerName ->
+                    lectureLecturerCrossRefDao.insert(
+                        LectureLecturerCrossRef(
+                            lectureId = insertedId,
+                            lecturerId = findOrCreateLecturer(lecturerName)
+                        )
+                    )
+                }
+
+            lecture.copy(lectureId = insertedId).apply { lecturers = lecture.lecturers }
         }
     }
 
