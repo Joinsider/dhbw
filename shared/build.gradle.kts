@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
     alias(libs.plugins.kover)
+    alias(libs.plugins.cyclonedx)
 }
 
 kotlin {
@@ -82,4 +83,18 @@ kover {
             addWithDependencies("desktop")
         }
     }
+}
+
+// SBOM of Shared.framework for macOS, the Kotlin part of the macOS app (DMG); the Swift app
+// itself has no package dependencies. Attached to every release next to the DMG and attested
+// to it (see the release workflow). Only what is linked into the framework is scanned.
+tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+    includeConfigs = listOf("macosArm64CompileKlibraries")
+    projectType = org.cyclonedx.model.Component.Type.FRAMEWORK
+    componentName = "horb-studenten-app-macos-shared"
+    componentVersion = providers.fileContents(rootProject.layout.projectDirectory.file("iosApp/Configuration/Config.xcconfig"))
+        .asText.map { Regex("(?m)^MARKETING_VERSION *= *(\\S+)").find(it)!!.groupValues[1] }
+    failOnUnresolvedDependencies = true
+    jsonOutput = layout.buildDirectory.file("reports/sbom/macos-shared.cdx.json")
+    xmlOutput.convention(null as RegularFile?)
 }

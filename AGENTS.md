@@ -246,6 +246,22 @@ Do not move a Gradle invocation into the `sign` job; entitlements go into
 `iosApp-macOS.entitlements`, which both Xcode and `sign-app.sh` read. The release attaches only
 the artifacts it names, plus a build provenance attestation for each.
 
+**Android is split the same way** (`build-android` / `sign-android` in `build-release.yml`): Gradle
+builds the APK and AAB unsigned in a job without secrets — `androidApp/build.gradle.kts` sets a
+signing config only when `SIGNING_KEYSTORE_PATH` is present — and `sign-android` signs with
+`apksigner` (scheme v2 only, `--alignment-preserved`) and `jarsigner`. Keep both flags: the signed
+APK must stay the unsigned build plus a signing block, or IzzyOnDroid's reproducible-build check
+(apksigcopier) stops matching. The publish job then writes `SHA256SUMS` over every asset, signs it
+keyless with cosign, attests provenance for everything and each platform's CycloneDX SBOM
+(`cyclonedxDirectBom` in `:androidApp`, `:composeApp`, `:shared`) to its packages, and runs the
+checks of `documentation/release-verification.md` before anything is uploaded.
+
+**Dependency verification is strict.** Every artifact Gradle resolves needs its checksum in
+`gradle/verification-metadata.xml`, and which artifacts a build resolves depends on the host. After
+changing a dependency, `Dependency Verification` (`.github/workflows/dependency-verification.yml`)
+writes the file on Linux, Windows and macOS and, if anything is missing, uploads the merged file to
+review and commit. Dependabot's Gradle PRs need this step too.
+
 **The Apple version lives in `iosApp/Configuration/Config.xcconfig` and nowhere else.** No target in
 `project.pbxproj` sets `MARKETING_VERSION` or `CURRENT_PROJECT_VERSION`; a value there would win
 over the file, and the release bump would silently stop reaching Xcode builds — which is what

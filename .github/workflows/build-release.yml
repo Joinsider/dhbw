@@ -440,6 +440,19 @@ jobs:
       - name: Build DEB package
         run: ./gradlew :composeApp:packageDeb
 
+      # The desktop runtime classpath, the same for the DEB and the MSI apart from Skiko's native
+      # runtime for the host, which is listed by the build that resolves it (here: Linux).
+      - name: Generate SBOM
+        run: ./gradlew :composeApp:cyclonedxDirectBom
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-desktop
+          path: composeApp/build/reports/sbom/desktop.cdx.json
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Find DEB file
         id: find-deb
         run: |
@@ -554,6 +567,18 @@ jobs:
       # Without SIGNING_KEYSTORE_PATH androidApp/build.gradle.kts sets no signing config.
       - name: Build unsigned APK and AAB
         run: ./gradlew :androidApp:assembleRelease :androidApp:bundleRelease
+
+      # The release runtime classpath: what ends up in the APK and AAB.
+      - name: Generate SBOM
+        run: ./gradlew :androidApp:cyclonedxDirectBom
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-android
+          path: androidApp/build/reports/sbom/android.cdx.json
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Collect the unsigned outputs
         run: |
@@ -779,10 +804,26 @@ jobs:
           path: ${{ steps.find-downloaded-msi.outputs.msi_path }}
           retention-days: 1
 
+  # -----------------------------------------------------------------------------
+  # Publish: everything a user can check, checked here first.
+  #
+  #   SHA256SUMS                  sha256 of every asset, including the SBOMs
+  #   SHA256SUMS.sigstore.json    cosign keyless signature of SHA256SUMS (Sigstore bundle):
+  #                               certificate for this workflow on this ref, logged in Rekor
+  #   *.cdx.json                  CycloneDX SBOM per platform, attested to the packages it describes
+  #   attestations                build provenance for every asset, plus the SBOM attestations,
+  #                               stored with the repository (gh attestation verify)
+  #
+  # The verify step runs the same checks a user would (documentation/release-verification.md)
+  # against the files about to be uploaded, and the upload happens only if all of them pass.
+  # The DMG's code signature, notarization and Gatekeeper assessment are checked in
+  # build-macos.yml's sign job, the only runner here with Apple's tools.
+  # -----------------------------------------------------------------------------
   clean-release:
     name: Publish Release
     needs:
       - create-release
+      - build-android
       - sign-android
       - build-deb-amd64
       - build-dmg-macos
@@ -791,40 +832,193 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write       # upload the assets and publish the release
-      id-token: write       # sign the provenance attestation (Sigstore, keyless)
-      attestations: write   # store it with the repository
+      id-token: write       # Sigstore keyless signing (cosign, attestations)
+      attestations: write   # store the attestations with the repository
+    env:
+      VERSION: ${{ needs.create-release.outputs.version }}
+      BUILD_TOOLS: '36.0.0'
+      COSIGN_VERSION: v3.1.6
     steps:
-      # By name, so intermediate artifacts (the unsigned macOS app) never reach the release.
+      # By name, so intermediate artifacts (the unsigned macOS app, the unsigned Android
+      # outputs) never reach the release.
       - name: Download release artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: release-assets
-          pattern: '{apk-android,aab-android,deb-amd64,dmg-macos,msi-package}'
+          path: downloads
+          pattern: '{apk-android,aab-android,deb-amd64,dmg-macos,msi-package,sbom-android,sbom-desktop,sbom-macos}'
 
-      - name: Check release artifacts
+      - name: Collect release assets
         run: |
+          set -euo pipefail
           missing=0
-          for name in apk-android aab-android deb-amd64 dmg-macos msi-package; do
-            if [ -z "$(find "release-assets/$name" -type f 2>/dev/null)" ]; then
+          for name in apk-android aab-android deb-amd64 dmg-macos msi-package sbom-android sbom-desktop sbom-macos; do
+            if [ -z "$(find "downloads/$name" -type f 2>/dev/null)" ]; then
               echo "::error::Artifact $name is missing or empty."
               missing=1
             fi
           done
-          find release-assets -type f -exec sha256sum {} +
-          exit "$missing"
+          [ "$missing" = 0 ] || exit 1
+
+          mkdir -p release-assets
+          for name in apk-android aab-android deb-amd64 dmg-macos msi-package; do
+            find "downloads/$name" -type f -exec mv -t release-assets {} +
+          done
+          for platform in android desktop macos; do
+            mv "$(find "downloads/sbom-$platform" -type f -name '*.cdx.json' | head -n 1)" \
+              "release-assets/horb-studenten-app-v$VERSION-$platform.cdx.json"
+          done
+
+          # Exactly one of each, so the checks below know which file is which.
+          for pattern in '*.apk' '*.aab' '*.deb' '*.dmg' '*.msi'; do
+            count=$(find release-assets -maxdepth 1 -type f -name "$pattern" | wc -l)
+            [ "$count" = 1 ] || { echo "::error::Expected one $pattern, found $count."; exit 1; }
+          done
+          ls -l release-assets
+
+      - name: Write SHA256SUMS
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort \
+            | xargs -d '\n' sha256sum > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # Keyless: the certificate names this workflow file and ref, so nobody can produce a valid
+      # signature for these checksums outside this repository's release workflow.
+      - name: Sign SHA256SUMS
+        working-directory: release-assets
+        run: cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
 
       # Build provenance for every asset: which repository, workflow, commit and run produced it.
-      # Verify a download with: gh attestation verify <file> --repo Joinsider/dhbw
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: 'release-assets/**/*'
+          subject-path: |
+            release-assets/*.apk
+            release-assets/*.aab
+            release-assets/*.deb
+            release-assets/*.dmg
+            release-assets/*.msi
+            release-assets/*.cdx.json
+            release-assets/SHA256SUMS
+
+      - name: Attest SBOM (Android)
+        id: sbom-android
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            release-assets/*.apk
+            release-assets/*.aab
+          sbom-path: release-assets/horb-studenten-app-v${{ env.VERSION }}-android.cdx.json
+
+      - name: Attest SBOM (desktop)
+        id: sbom-desktop
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            release-assets/*.deb
+            release-assets/*.msi
+          sbom-path: release-assets/horb-studenten-app-v${{ env.VERSION }}-desktop.cdx.json
+
+      - name: Attest SBOM (macOS)
+        id: sbom-macos
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release-assets/*.dmg
+          sbom-path: release-assets/horb-studenten-app-v${{ env.VERSION }}-macos.cdx.json
+
+      - name: Install build-tools
+        run: |
+          set -euo pipefail
+          if [ ! -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$BUILD_TOOLS" > /dev/null
+          fi
+
+      - name: Verify release assets
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          SBOM_ANDROID_BUNDLE: ${{ steps.sbom-android.outputs.bundle-path }}
+          SBOM_DESKTOP_BUNDLE: ${{ steps.sbom-desktop.outputs.bundle-path }}
+          SBOM_MACOS_BUNDLE: ${{ steps.sbom-macos.outputs.bundle-path }}
+          EXPECTED_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          workflow="${GITHUB_WORKFLOW_REF%@*}"      # owner/repo/.github/workflows/build-release.yml
+          identity="https://github.com/$GITHUB_WORKFLOW_REF"
+          issuer="https://token.actions.githubusercontent.com"
+          one() { local pattern="$1"; find . -maxdepth 1 -type f -name "$pattern" -printf '%f\n'; }
+          group() { local title="$1"; echo "::group::$title"; }
+          endgroup() { echo "::endgroup::"; }
+          apk=$(one '*.apk'); aab=$(one '*.aab'); deb=$(one '*.deb'); dmg=$(one '*.dmg'); msi=$(one '*.msi')
+
+          group "Checksums"
+          sha256sum --strict -c SHA256SUMS
+          listed=$(wc -l < SHA256SUMS)
+          present=$(find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name SHA256SUMS.sigstore.json | wc -l)
+          [ "$listed" = "$present" ] || { echo "::error::SHA256SUMS lists $listed files, $present are present."; exit 1; }
+          endgroup
+
+          group "cosign signature of SHA256SUMS"
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+            --certificate-identity "$identity" --certificate-oidc-issuer "$issuer" SHA256SUMS
+          endgroup
+
+          group "Build provenance"
+          for f in "$apk" "$aab" "$deb" "$dmg" "$msi" ./*.cdx.json SHA256SUMS; do
+            gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" --bundle "$PROVENANCE_BUNDLE" \
+              --signer-workflow "$workflow" --deny-self-hosted-runners > /dev/null
+            echo "ok  $f"
+          done
+          endgroup
+
+          group "SBOM attestations"
+          check_sbom() {
+            local file="$1" bundle="$2"
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --bundle "$bundle" \
+              --signer-workflow "$workflow" --predicate-type https://cyclonedx.org/bom > /dev/null
+            echo "ok  $file"
+          }
+          check_sbom "$apk" "$SBOM_ANDROID_BUNDLE"
+          check_sbom "$aab" "$SBOM_ANDROID_BUNDLE"
+          check_sbom "$deb" "$SBOM_DESKTOP_BUNDLE"
+          check_sbom "$msi" "$SBOM_DESKTOP_BUNDLE"
+          check_sbom "$dmg" "$SBOM_MACOS_BUNDLE"
+          endgroup
+
+          group "Android signatures"
+          norm() { tr -d ': \n' | tr 'A-F' 'a-f'; }
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/apk-verify.txt"
+          apk_cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-verify.txt" | norm)"
+          jarsigner -verify "$aab" > "$RUNNER_TEMP/aab-verify.txt"
+          grep -q '^jar verified\.' "$RUNNER_TEMP/aab-verify.txt"
+          aab_cert="$(keytool -printcert -jarfile "$aab" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | norm)"
+          [ "$apk_cert" = "$aab_cert" ] || { echo "::error::APK and AAB are signed with different certificates."; exit 1; }
+          if [ -n "$EXPECTED_CERT_SHA256" ]; then
+            [ "$apk_cert" = "$(printf '%s' "$EXPECTED_CERT_SHA256" | norm)" ] \
+              || { echo "::error::Signed with $apk_cert, which is not UPLOAD_CERT_SHA256."; exit 1; }
+          fi
+          echo "ok  $apk, $aab ($apk_cert)"
+          endgroup
+
+          group "DEB"
+          dpkg-deb --info "$deb" | grep -E "Package:|Version:|Architecture:"
+          endgroup
 
       - name: Upload all assets to draft release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: ${{ needs.create-release.outputs.tag }}
-          files: release-assets/**/*
+          files: release-assets/*
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

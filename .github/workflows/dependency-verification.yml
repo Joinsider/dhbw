@@ -1,0 +1,161 @@
+# SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Dependency Verification
+
+# gradle.properties sets dependency verification to strict: every artifact Gradle downloads must
+# have its checksum in gradle/verification-metadata.xml. Which artifacts a build resolves depends
+# on the host — Kotlin/Native toolchains, Skiko's native runtime, AAPT2 — so the file has to be
+# written on Linux, Windows and macOS.
+#
+# On every change to the build this runs the release builds of all three hosts with
+# --write-verification-metadata. If any host added an entry, the merged file is uploaded as the
+# artifact `verification-metadata` and the run fails. Review the added entries (a new version of
+# something you upgraded is expected; anything else is not), then commit the file:
+#
+#   gh run download <run-id> -n verification-metadata -D gradle/
+#
+# Dependabot PRs for Gradle need this step too: Dependabot does not touch the file.
+on:
+  pull_request:
+    paths:
+      - 'gradle/**'
+      - '**/*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/dependency-verification.yml'
+      - '.github/scripts/merge-verification-metadata.py'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  write:
+    name: Write metadata (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            # What ci.yml, codeql.yml and the Android and DEB release jobs run.
+            tasks: >-
+              testDebugUnitTest testAndroidHostTest desktopTest koverXmlReportKmpCoverage
+              compileAndroidMain :androidApp:compileDebugKotlin desktopMainClasses
+              :androidApp:assembleRelease :androidApp:bundleRelease :composeApp:packageDeb
+              :androidApp:cyclonedxDirectBom :composeApp:cyclonedxDirectBom
+          - os: windows-latest
+            # The MSI release job.
+            tasks: >-
+              :composeApp:packageMsi :composeApp:cyclonedxDirectBom
+          - os: macos-latest
+            # ci.yml's Apple job and build-macos.yml.
+            tasks: >-
+              :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkDebugFrameworkMacosArm64
+              :shared:linkReleaseFrameworkMacosArm64 :shared:cyclonedxDirectBom
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      # Without .planning/: some of its paths exceed Windows' path length limit and the checkout
+      # fails there (the MSI release job leaves it out for the same reason).
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.planning/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      # No cache: a cached artifact that is not in the file would hide the gap from this run.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      - name: Set up Android SDK (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          sdkmanager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          compile_sdk=$(sed -n 's/^android-compileSdk = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          case "$compile_sdk" in
+            *.*) platform="$compile_sdk" ;;
+            *) if [ "$compile_sdk" -ge 37 ]; then platform="$compile_sdk.0"; else platform="$compile_sdk"; fi ;;
+          esac
+          {
+            echo "ANDROID_HOME=$sdk"
+            echo "ANDROID_SDK_ROOT=$sdk"
+          } >> "$GITHUB_ENV"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "platforms;android-$platform"
+
+      - name: Write verification metadata
+        shell: bash
+        env:
+          TASKS: ${{ matrix.tasks }}
+        run: |
+          # shellcheck disable=SC2086  # TASKS is a list of task names
+          ./gradlew --no-daemon --write-verification-metadata sha256 $TASKS
+
+      - name: Upload metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-metadata-${{ runner.os }}
+          path: gradle/verification-metadata.xml
+          retention-days: 7
+          if-no-files-found: error
+
+  merge:
+    name: Merge and compare
+    needs: write
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download metadata
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: verification-metadata-*
+          path: hosts
+
+      - name: Merge
+        run: |
+          set -euo pipefail
+          mkdir -p merged
+          python3 -I .github/scripts/merge-verification-metadata.py merged/verification-metadata.xml \
+            gradle/verification-metadata.xml hosts/*/verification-metadata.xml
+          python3 -I .github/scripts/merge-verification-metadata.py "$RUNNER_TEMP/committed.xml" \
+            gradle/verification-metadata.xml gradle/verification-metadata.xml
+
+      - name: Upload merged metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-metadata
+          path: merged/verification-metadata.xml
+          retention-days: 7
+
+      # Both sides went through the same merge, so formatting does not count as a difference.
+      - name: Fail if the committed file is incomplete
+        run: |
+          if ! diff -u "$RUNNER_TEMP/committed.xml" merged/verification-metadata.xml > "$RUNNER_TEMP/diff.txt"; then
+            added=$(grep -c '^+ *<sha256' "$RUNNER_TEMP/diff.txt" || true)
+            echo "::error::gradle/verification-metadata.xml is missing $added checksums. Review and commit the artifact 'verification-metadata' (see the comment at the top of this workflow)."
+            grep '^+ *<\(component\|artifact\)' "$RUNNER_TEMP/diff.txt" | head -n 200
+            exit 1
+          fi
+          echo "gradle/verification-metadata.xml covers every host."

@@ -50,6 +50,7 @@ kover = "0.9.11"
 kotlinxSerialization = "1.13.0"
 koin = "4.2.2"
 sonarqube = "7.6.0.18749"
+cyclonedx = "3.6.1"
 
 [libraries]
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
@@ -118,3 +119,4 @@ androidx-room = { id = "androidx.room", version.ref = "room" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }

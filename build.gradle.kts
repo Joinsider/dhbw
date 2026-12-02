@@ -18,6 +18,7 @@ plugins {
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.kover) apply false
+    alias(libs.plugins.cyclonedx) apply false
     alias(libs.plugins.sonarqube)
 }
 
@@ -102,6 +103,9 @@ sonar {
                 // count as uncovered new code by construction. Its logic that matters lives in the
                 // shared Kotlin modules, which are measured above.
                 "iosApp/**",
+                // CI tooling (.github/scripts/, run by the workflows, not shipped in any app). No
+                // Python coverage report is imported, so its lines would be 0% by construction.
+                ".github/**",
                 // The fakes every module's tests build on. Deliberately without a Kover variant
                 // (see core/testing/build.gradle.kts), so the same reasoning applies: every line in
                 // it is 0% by construction, and a new line in a fake counted against the change.
