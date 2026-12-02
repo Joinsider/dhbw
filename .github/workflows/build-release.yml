@@ -335,11 +335,17 @@ jobs:
         run: |
           TAG="${{ steps.version.outputs.tag }}"
           RELEASE_EXISTS="false"
+          RELEASE_PUBLISHED="false"
           TAG_EXISTS="false"
 
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          if IS_DRAFT=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
             RELEASE_EXISTS="true"
-            echo "Release $TAG already exists."
+            if [ "$IS_DRAFT" = "false" ]; then
+              RELEASE_PUBLISHED="true"
+              echo "Release $TAG is already published."
+            else
+              echo "Release $TAG exists as a draft; this run builds and uploads into it."
+            fi
           else
             echo "Release $TAG does not exist yet."
           fi
@@ -351,14 +357,17 @@ jobs:
             echo "Git tag $TAG is missing in origin."
           fi
 
-          echo "release_exists=$RELEASE_EXISTS" >> "$GITHUB_OUTPUT"
-          echo "tag_exists=$TAG_EXISTS" >> "$GITHUB_OUTPUT"
-
-          if [ "$RELEASE_EXISTS" = "true" ] && [ "$TAG_EXISTS" = "true" ]; then
-            echo "skipped=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "skipped=false" >> "$GITHUB_OUTPUT"
+          # Only a published release is finished. A draft is what a failed run leaves behind:
+          # running again with bump `none` builds the same tag and completes that draft.
+          SKIPPED="false"
+          if [ "$RELEASE_PUBLISHED" = "true" ] && [ "$TAG_EXISTS" = "true" ]; then
+            SKIPPED="true"
           fi
+          {
+            echo "release_exists=$RELEASE_EXISTS"
+            echo "tag_exists=$TAG_EXISTS"
+            echo "skipped=$SKIPPED"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Ensure Git tag exists in remote
         if: steps.check-tag.outputs.tag_exists != 'true'
@@ -518,8 +527,12 @@ jobs:
       ref: refs/tags/${{ needs.create-release.outputs.tag }}
       version: ${{ needs.create-release.outputs.version }}
       retention-days: 1
-    # No `secrets: inherit`: the signing secrets are environment secrets of release-signing,
-    # which build-macos.yml's sign job reads through its own `environment:`.
+    # The signing secrets are environment secrets of release-signing. A reusable workflow sees
+    # them only when the caller passes its secrets on: without `inherit` the sign job's
+    # `environment: release-signing` still applies its protection rules, but every secret reads
+    # empty (the v3.1.0 run failed exactly there). Only build-macos.yml's sign job references
+    # any secret; its build job, which runs Gradle, reads none.
+    secrets: inherit  # zizmor: ignore[secrets-inherit]
     permissions:
       contents: read
 
