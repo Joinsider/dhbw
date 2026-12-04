@@ -15,6 +15,9 @@ struct TimetableGrid: View {
 
     @Environment(\.accentChoice) private var accentChoice
     let week: WeekState
+    /// The inset at the bottom (home indicator, floating tab bar), which the paging view does not
+    /// give its pages (see `pages` in `TimetableScreen`). The card ends above it.
+    var bottomInset: CGFloat = 0
     let onLecture: (Lecture) -> Void
     let onRefresh: () -> Void
 
@@ -31,17 +34,36 @@ struct TimetableGrid: View {
 
     private var hours: [Int] { Array(startHour...endHour) }
 
-    private static let hourHeight: CGFloat = 58
+    /// The smallest hour row that keeps a 90-minute block readable. Where the screen has room
+    /// (the unfolded iPhone Duo, landscape) the rows grow so the whole day fits without scrolling.
+    private static let minimumHourHeight: CGFloat = 58
+    @State private var availableHeight: CGFloat = 0
+    private var hourHeight: CGFloat {
+        // 8 pt above the first line, 16 below the last, and the home indicator's inset.
+        let fitted = (availableHeight - 24 - bottomInset) / CGFloat(hours.count)
+        return max(Self.minimumHourHeight, fitted)
+    }
     private static let gutterWidth: CGFloat = 40
 
     var body: some View {
-        ScrollView(.vertical) {
-            VStack(spacing: 0) {
-                header
+        // Edge to edge, like the week in Apple's Calendar: no card, the whole width for the five
+        // columns. The days stay put and only the hours scroll; the header moves with the page
+        // when the week is swiped, because it belongs to the week it labels.
+        VStack(spacing: 0) {
+            header
+                // Its spacer is a `Color`, which would otherwise take half the height.
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView(.vertical) {
                 grid
+                    // Room for the first hour's label, which sits half above its line.
+                    .padding(.top, 8)
+                    // Today's tint behind the padding too, so it meets the header without a gap.
+                    .background { todayStripe }
             }
+            .safeAreaPadding(.bottom, bottomInset)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { availableHeight = $0 }
+            .refreshable { onRefresh() }
         }
-        .refreshable { onRefresh() }
         .overlay {
             if week.isLoading && week.lectures.isEmpty {
                 banner(Text("timetable.loadingWeek"), showsSpinner: true)
@@ -74,7 +96,14 @@ struct TimetableGrid: View {
                 .accessibilityElement(children: .combine)
             }
         }
+        #if os(iOS)
+        // A hairline under the days instead of a bar of its own, as in Apple's Calendar.
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Color.platformSeparator.opacity(0.5)).frame(height: 0.5)
+        }
+        #else
         .background(.bar)
+        #endif
     }
 
     // MARK: - Grid
@@ -88,18 +117,53 @@ struct TimetableGrid: View {
                 }
             }
         }
-        .padding(.bottom, 24)
+        .padding(.bottom, 16)
+    }
+
+    /// The current time across today's column, as in Calendar: a dot at the start and a line.
+    /// Redrawn every minute; outside the shown hours there is nothing to draw.
+    private func nowLine(width: CGFloat) -> some View {
+        TimelineView(.everyMinute) { context in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: context.date)
+            let minute = ((parts.hour ?? 0) - startHour) * 60 + (parts.minute ?? 0)
+            if minute >= 0, minute <= hours.count * 60 {
+                HStack(spacing: 0) {
+                    Circle().frame(width: 7, height: 7)
+                    Rectangle().frame(height: 1.5)
+                }
+                .foregroundStyle(accentChoice.accent)
+                .frame(width: width + 3.5, alignment: .leading)
+                .offset(x: -3.5, y: CGFloat(minute) / 60 * hourHeight - 3.5)
+                .allowsHitTesting(false)
+                .zIndex(1)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Today's column tint, laid out like the columns: drawn once behind the scrolling content.
+    private var todayStripe: some View {
+        HStack(spacing: 0) {
+            Color.clear.frame(width: Self.gutterWidth)
+            HStack(spacing: 1) {
+                ForEach(days, id: \.weekday) { day in
+                    day.isToday ? accentChoice.soft.opacity(0.35) : Color.clear
+                }
+            }
+        }
     }
 
     private var hourGutter: some View {
         VStack(spacing: 0) {
             ForEach(hours, id: \.self) { hour in
+                // Inset like the card's other content rather than pushed against the grid, and
+                // exactly as wide as the header's spacer so the columns line up.
                 Text(String(format: "%02d", hour))
                     .font(.caption2)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .frame(width: Self.gutterWidth, height: Self.hourHeight, alignment: .topTrailing)
-                    .padding(.trailing, 4)
+                    .padding(.leading, 12)
+                    .frame(width: Self.gutterWidth, height: hourHeight, alignment: .topLeading)
                     .offset(y: -6)
             }
         }
@@ -117,10 +181,14 @@ struct TimetableGrid: View {
                         Rectangle()
                             .fill(Color.platformSeparator.opacity(0.35))
                             .frame(height: 0.5)
-                            .frame(maxHeight: Self.hourHeight, alignment: .top)
+                            .frame(maxHeight: hourHeight, alignment: .top)
                     }
                 }
-                .frame(height: CGFloat(hours.count) * Self.hourHeight, alignment: .top)
+                .frame(height: CGFloat(hours.count) * hourHeight, alignment: .top)
+
+                if day.isToday {
+                    nowLine(width: proxy.size.width)
+                }
 
                 ForEach(placed(on: day), id: \.lecture.id) { block in
                     let laneWidth = proxy.size.width / CGFloat(block.laneCount)
@@ -131,9 +199,8 @@ struct TimetableGrid: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .background(day.isToday ? accentChoice.soft.opacity(0.35) : .clear)
         }
-        .frame(height: CGFloat(hours.count) * Self.hourHeight)
+        .frame(height: CGFloat(hours.count) * hourHeight)
     }
 
     // MARK: - Overlapping lectures
@@ -190,13 +257,13 @@ struct TimetableGrid: View {
     // MARK: - Geometry
 
     private func offset(of lecture: Lecture) -> CGFloat {
-        CGFloat(minutes(from: lecture.start)) / 60 * Self.hourHeight
+        CGFloat(minutes(from: lecture.start)) / 60 * hourHeight
     }
 
     private func height(of lecture: Lecture) -> CGFloat {
         let span = minutes(from: lecture.end) - minutes(from: lecture.start)
         // 24 pt is still readable as a block; below that a 15-minute slot becomes a line.
-        return max(24, CGFloat(span) / 60 * Self.hourHeight)
+        return max(24, CGFloat(span) / 60 * hourHeight)
     }
 
     private func minutes(from time: Kotlinx_datetimeLocalDateTime) -> Int {

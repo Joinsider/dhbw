@@ -6,6 +6,9 @@
 
 package de.fampopprol.dhbwhorb.ui.schedule.modules.week
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -138,5 +141,34 @@ class WeekNavigationBarTest {
         waitForIdle()
 
         onNodeWithTag("weekLabelButton").assertIsDisplayed()
+    }
+
+    @Test
+    fun changesButton_absentWhenNoCallbackProvided() = runComposeUiTest {
+        setContent { WeekNavigationBar(onShowChanges = null) }
+
+        assertFailsWith<AssertionError> { onNodeWithTag("timetableChangesButton").assertIsDisplayed() }
+    }
+
+    @Test
+    fun changesButton_opensTheHistory_evenWhileRefreshing() = runComposeUiTest {
+        var opened = false
+        setContent { WeekNavigationBar(isRefreshing = true, onShowChanges = { opened = true }) }
+
+        onNodeWithTag("timetableChangesButton").performClick()
+
+        assertTrue(opened, "the history shows what is stored; a refresh cannot make that wrong")
+    }
+
+    @Test
+    fun changesBadge_showsOnlyWhenSomethingIsUnseen() = runComposeUiTest {
+        var unseen by mutableStateOf(0)
+        setContent { WeekNavigationBar(onShowChanges = {}, unseenChanges = unseen) }
+
+        assertFailsWith<AssertionError> { onNodeWithTag("timetableChangesBadge", useUnmergedTree = true).assertIsDisplayed() }
+
+        unseen = 3
+        waitForIdle()
+        onNodeWithTag("timetableChangesBadge", useUnmergedTree = true).assertIsDisplayed()
     }
 }

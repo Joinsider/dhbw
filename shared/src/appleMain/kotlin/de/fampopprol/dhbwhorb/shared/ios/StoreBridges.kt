@@ -34,6 +34,10 @@ import de.fampopprol.dhbwhorb.presentation.timetable.TimetableEffect
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableIntent
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableState
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesEffect
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesIntent
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesState
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesStore
 
 /*
  * One bridge per store, each with the same four members.
@@ -103,4 +107,12 @@ class MensaStoreBridge internal constructor(private val store: MensaStore) {
     fun observeState(onEach: (MensaState) -> Unit): ObservationHandle = observer.observe(store.state, onEach)
     fun observeEffects(onEach: (MensaEffect) -> Unit): ObservationHandle = observer.observe(store.effects, onEach)
     fun dispatch(intent: MensaIntent) = store.dispatch(intent)
+}
+
+class TimetableChangesStoreBridge internal constructor(private val store: TimetableChangesStore) {
+    private val observer = FlowObserver()
+    val state: TimetableChangesState get() = store.state.value
+    fun observeState(onEach: (TimetableChangesState) -> Unit): ObservationHandle = observer.observe(store.state, onEach)
+    fun observeEffects(onEach: (TimetableChangesEffect) -> Unit): ObservationHandle = observer.observe(store.effects, onEach)
+    fun dispatch(intent: TimetableChangesIntent) = store.dispatch(intent)
 }

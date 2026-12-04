@@ -116,6 +116,15 @@ extension Color {
 #endif
     }
 
+    /// The plain background, white in light mode: the grid's, as in Apple's Calendar.
+    static var platformBackground: Color {
+#if canImport(UIKit)
+        Color(uiColor: .systemBackground)
+#else
+        Color(nsColor: .textBackgroundColor)
+#endif
+    }
+
     /// The hairlines between grid hours.
     static var platformSeparator: Color {
 #if canImport(UIKit)

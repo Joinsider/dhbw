@@ -23,9 +23,11 @@ import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureLecture
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LecturerDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.SyncMetadataDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.mensa.MensaDayCacheDao
+import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.TimetableChangeDao
 import de.fampopprol.dhbwhorb.domain.model.Session
 import de.fampopprol.dhbwhorb.testutil.InMemoryCachedDocumentDao
 import de.fampopprol.dhbwhorb.testutil.InMemoryMensaDayCacheDao
+import de.fampopprol.dhbwhorb.testutil.InMemoryTimetableChangeDao
 import de.fampopprol.dhbwhorb.testutil.MockGradeCacheMetadataDao
 import de.fampopprol.dhbwhorb.testutil.MockGradeDao
 import de.fampopprol.dhbwhorb.testutil.MockLectureEventDao
@@ -93,6 +95,7 @@ class AutoLoginGuardTest {
         override fun cachedDocumentDao(): CachedDocumentDao = documents
         override fun syncMetadataDao(): SyncMetadataDao = MockSyncMetadataDao()
         override fun mensaDayCacheDao(): MensaDayCacheDao = InMemoryMensaDayCacheDao()
+        override fun timetableChangeDao(): TimetableChangeDao = InMemoryTimetableChangeDao()
         override fun createInvalidationTracker(): InvalidationTracker = throw NotImplementedError()
 
         @Suppress("NOTHING_TO_OVERRIDE")

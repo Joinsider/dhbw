@@ -35,6 +35,7 @@ import de.fampopprol.dhbwhorb.presentation.auth.AuthStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsIntent
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.ui.navigation.DhbwNavHost
+import de.fampopprol.dhbwhorb.ui.navigation.Route
 import de.fampopprol.dhbwhorb.ui.pages.LoginPage
 import de.fampopprol.dhbwhorb.ui.store.HandleEffects
 import de.fampopprol.dhbwhorb.ui.store.collectState
@@ -117,11 +118,23 @@ fun App(navController: NavHostController = rememberNavController()) {
                         LoginPage(reLoginRequired = appState.reLoginRequired)
                     }
 
-                    else -> DhbwNavHost(
-                        navController = navController,
-                        onLogout = { appStore.dispatch(AppIntent.LogoutRequested) },
-                        modifier = Modifier.fillMaxSize().padding(top = 16.dp)
-                    )
+                    else -> {
+                        DhbwNavHost(
+                            navController = navController,
+                            onLogout = { appStore.dispatch(AppIntent.LogoutRequested) },
+                            modifier = Modifier.fillMaxSize().padding(top = 16.dp)
+                        )
+
+                        // A tapped change notification. Acted on here, inside the logged-in branch,
+                        // because only now does the graph exist; a tap that arrived during restore
+                        // or on the login screen has been waiting in the app store until this point.
+                        LaunchedEffect(appState.changeHistoryRequested) {
+                            if (appState.changeHistoryRequested) {
+                                navController.navigate(Route.TimetableChanges) { launchSingleTop = true }
+                                appStore.dispatch(AppIntent.ChangeHistoryShown)
+                            }
+                        }
+                    }
                 }
             }
         }

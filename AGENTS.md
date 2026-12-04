@@ -120,6 +120,35 @@ window instead of not at all, `firesExactly()` returns false, and the settings s
 offers a button to that screen. `:services` carries its own `AndroidManifest.xml` so the two
 permissions and the two receivers sit next to the code that needs them.
 
+**Every change the user is notified about is kept, and the timetable shows it.**
+`NotificationManager` writes each change of a run that notified — one row per change, even when a
+single summary notification went out — through `TimetableChangeRepository` into the
+`timetable_changes` table (schema 8). Reminders never go there; only `checkAndNotify` writes, and only
+after `notify`. A failed write is logged and does not fail the run. Rows are kept 60 days, at most
+500, and `clearAllData()` drops them on logout. `TimetableChangesStore` follows the table through a
+Room `Flow` (`Watch` intent, deduplicated) and is deliberately *not* session-scoped: logout empties
+the table and the watch delivers that, whereas a reset would cancel the watch. The history button sits
+in the timetable's week bar (Compose) or toolbar (SwiftUI) with a badge of `unseenCount`; opening
+the history marks everything seen, and `highlightedIds` keeps the "New" tag on what was new until it
+closes. Compose route `Route.TimetableChanges`, deep link `dhbw://changes`; SwiftUI shows it as
+`TimetableChangesSheet`.
+
+**Tapping a change notification opens that history; tapping a reminder only opens the app.** The
+dispatcher is told per notification (`showNotification(…, opensChangeHistory = true)` from
+`NotificationManager`; summaries always open it, the reminder receiver passes the default `false`).
+How each platform carries it: Android puts an extra on the launch intent (`NotificationTapIntent`,
+not the deep link, so a cold start does not navigate twice) and `MainActivity` reads it in
+`onCreate`/`onNewIntent`; iOS and macOS file changes under the `LECTURE_CHANGE` category
+(`NotificationTap` in `services/appleMain`) and `NotificationPresenter` checks it in `didReceive`;
+the JVM desktop remembers whether its last tray balloon was a change and `main.kt` sets
+`DesktopNotificationDispatcher.onChangeNotificationClicked`. All of them end in the same place:
+`AppIntent.ChangeHistoryRequested`, held as **state** (`AppState.changeHistoryRequested`), not as an
+effect, because on a cold start it arrives before the restore and possibly before a login. The UI
+acts on it once the logged-in UI exists — `App()` navigates, `MainTabView` selects the timetable and
+`TimetableScreen` opens the sheet — and clears it with `ChangeHistoryShown`. Logging out drops it;
+a blocked auto-login keeps it for after the login. On macOS without background mode a closed window
+is not reopened by the tap; the history opens when the window does.
+
 **Deleting the app takes the account with it.** That is what a user deleting an app expects, and
 it is what app data does on both platforms — except the Keychain, which outlives an uninstall by
 design. `CredentialsInstallGuard` closes that: it keeps the identity of the installation that wrote
@@ -412,7 +441,7 @@ keep each tab's scroll position. Back from a tab returns to the timetable; back 
 leaves the app.
 
 Deep links: `dhbw://timetable?week=-1`, `dhbw://grades/{semesterId}`, `dhbw://documents`,
-`dhbw://settings`. The Android manifest declares the scheme; the graph resolves the path, so a
+`dhbw://settings`, `dhbw://changes` (the change history). The Android manifest declares the scheme; the graph resolves the path, so a
 cold start opens the right screen instead of the timetable and then jumping.
 
 Navigation tests drive the controller through `runOnUiThread`, not by tapping the bar:
@@ -463,7 +492,7 @@ Kotlin 2.2.0 and this project is on 2.3.20; the consequence is that sealed hiera
 as classes matched with `is`, not as exhaustive Swift enums.
 
 ### Room Database
-Schema version 4, `exportSchema = true`, schemas in `data/schemas/`.
+Schema version 8, `exportSchema = true`, schemas in `data/schemas/`.
 
 `getDatabaseBuilder()` per platform decides **only where the file lives**. How it is opened —
 migrations and the destructive-fallback policy — lives once in `createRoomDatabase()`
@@ -566,6 +595,7 @@ cd iosApp && xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration 
 | `…/core/error/Outcome.kt`, `…/core/error/AppError.kt` | The error channel |
 | `…/data/storage/credentials/CredentialsInstallGuard.kt` | Drops credentials that outlived the installation that stored them |
 | `services/…/notifications/LectureChangeMonitor.kt` | What changed in the timetable: two speeds, and the pairing that recognises a move |
+| `presentation/…/timetable/changes/TimetableChangesStore.kt` | The change history: what was notified, unseen count, "New" highlight |
 | `services/…/notifications/LectureNotificationTexts.kt` | The notification wording, de/en — the only user-facing text outside the two UI resource systems |
 | `services/…/reminders/LectureReminderPlanner.kt` | Turns the cached timetable into the alarms the system holds |
 | `services/src/androidMain/AndroidManifest.xml` | The alarm permissions and the two reminder receivers |

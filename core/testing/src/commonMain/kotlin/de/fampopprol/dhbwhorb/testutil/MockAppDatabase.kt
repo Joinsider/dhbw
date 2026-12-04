@@ -9,11 +9,13 @@ import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureEventDa
 import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureLecturerCrossRefDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.SyncMetadataDao
 import de.fampopprol.dhbwhorb.data.storage.database.dao.mensa.MensaDayCacheDao
+import de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.TimetableChangeDao
 import de.fampopprol.dhbwhorb.data.storage.database.entities.mensa.MensaDayCacheEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureEventEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LecturerEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureLecturerCrossRef
 import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.LectureWithLecturers
+import de.fampopprol.dhbwhorb.data.storage.database.entities.timetable.TimetableChangeEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.documents.CachedDocumentEntity
 import de.fampopprol.dhbwhorb.data.storage.database.entities.documents.CachedDocumentHead
 import de.fampopprol.dhbwhorb.data.storage.database.entities.grades.GradeEntity
@@ -21,6 +23,8 @@ import de.fampopprol.dhbwhorb.data.storage.database.entities.grades.GradeCacheMe
 import de.fampopprol.dhbwhorb.data.storage.database.entities.SyncMetadataEntity
 import androidx.room.InvalidationTracker
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.datetime.LocalDateTime
 
@@ -33,6 +37,7 @@ class MockAppDatabase : AppDatabase() {
     override fun cachedDocumentDao(): CachedDocumentDao = InMemoryCachedDocumentDao()
     override fun syncMetadataDao(): SyncMetadataDao = MockSyncMetadataDao()
     override fun mensaDayCacheDao(): MensaDayCacheDao = InMemoryMensaDayCacheDao()
+    override fun timetableChangeDao(): TimetableChangeDao = InMemoryTimetableChangeDao()
     override fun createInvalidationTracker(): InvalidationTracker = throw NotImplementedError()
     
     @Suppress("NOTHING_TO_OVERRIDE")
@@ -166,5 +171,46 @@ open class InMemoryMensaDayCacheDao : MensaDayCacheDao {
 
     override suspend fun deleteAll() {
         stored.clear()
+    }
+}
+
+/**
+ * The change history table, in a list — with the same ordering and pruning the SQL does, so the
+ * repository's retention rules can be tested without a database.
+ */
+open class InMemoryTimetableChangeDao : TimetableChangeDao {
+    private val stored = MutableStateFlow<List<TimetableChangeEntity>>(emptyList())
+    private var nextId = 1L
+
+    /** Every row, in insertion order, for the assertions. */
+    val rows: List<TimetableChangeEntity> get() = stored.value
+
+    override fun observeAll(): Flow<List<TimetableChangeEntity>> = stored.map { rows ->
+        rows.sortedWith(compareByDescending<TimetableChangeEntity> { it.detectedAtMillis }.thenBy { it.id })
+    }
+
+    override suspend fun insertAll(changes: List<TimetableChangeEntity>) {
+        stored.value = stored.value + changes.map { it.copy(id = nextId++) }
+    }
+
+    override suspend fun markAllSeen() {
+        stored.value = stored.value.map { it.copy(seen = true) }
+    }
+
+    override suspend fun deleteDetectedBefore(cutoffMillis: Long) {
+        stored.value = stored.value.filter { it.detectedAtMillis >= cutoffMillis }
+    }
+
+    override suspend fun keepNewest(keep: Int) {
+        val kept = stored.value
+            .sortedWith(compareByDescending<TimetableChangeEntity> { it.detectedAtMillis }.thenByDescending { it.id })
+            .take(keep)
+            .map { it.id }
+            .toSet()
+        stored.value = stored.value.filter { it.id in kept }
+    }
+
+    override suspend fun deleteAll() {
+        stored.value = emptyList()
     }
 }

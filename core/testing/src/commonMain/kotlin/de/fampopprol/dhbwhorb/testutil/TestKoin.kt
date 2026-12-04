@@ -24,6 +24,7 @@ import de.fampopprol.dhbwhorb.data.repository.MensaCardRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.MensaRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.PreferencesRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.SessionRepositoryImpl
+import de.fampopprol.dhbwhorb.data.repository.TimetableChangeRepositoryImpl
 import de.fampopprol.dhbwhorb.data.repository.TimetableRepositoryImpl
 import de.fampopprol.dhbwhorb.data.storage.credentials.CredentialsStorageProvider
 import de.fampopprol.dhbwhorb.data.storage.credentials.FakeSecureStorage
@@ -41,9 +42,11 @@ import de.fampopprol.dhbwhorb.domain.repository.MensaCardRepository
 import de.fampopprol.dhbwhorb.domain.repository.MensaRepository
 import de.fampopprol.dhbwhorb.domain.repository.PreferencesRepository
 import de.fampopprol.dhbwhorb.domain.repository.SessionRepository
+import de.fampopprol.dhbwhorb.domain.repository.TimetableChangeRepository
 import de.fampopprol.dhbwhorb.domain.repository.TimetableRepository
 import de.fampopprol.dhbwhorb.domain.usecase.AwaitFullWeekTimetable
 import de.fampopprol.dhbwhorb.domain.usecase.ClearMensaCardBalance
+import de.fampopprol.dhbwhorb.domain.usecase.ClearTimetableChanges
 import de.fampopprol.dhbwhorb.domain.usecase.ComputeGpa
 import de.fampopprol.dhbwhorb.domain.usecase.DownloadDocument
 import de.fampopprol.dhbwhorb.domain.usecase.GetAllGrades
@@ -57,6 +60,8 @@ import de.fampopprol.dhbwhorb.domain.usecase.GetSemesters
 import de.fampopprol.dhbwhorb.domain.usecase.GetWeekTimetable
 import de.fampopprol.dhbwhorb.domain.usecase.ListDocuments
 import de.fampopprol.dhbwhorb.domain.usecase.LoginWithCredentials
+import de.fampopprol.dhbwhorb.domain.usecase.MarkTimetableChangesSeen
+import de.fampopprol.dhbwhorb.domain.usecase.ObserveTimetableChanges
 import de.fampopprol.dhbwhorb.domain.usecase.Logout
 import de.fampopprol.dhbwhorb.domain.usecase.PurgeExpiredDocuments
 import de.fampopprol.dhbwhorb.domain.usecase.RefreshTimetable
@@ -70,6 +75,7 @@ import de.fampopprol.dhbwhorb.presentation.grades.GradesStore
 import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -123,6 +129,7 @@ fun testAppModule(authenticated: Boolean = false): Module = module {
     single { get<AppDatabase>().cachedDocumentDao() }
     single { get<AppDatabase>().syncMetadataDao() }
     single { get<AppDatabase>().mensaDayCacheDao() }
+    single { get<AppDatabase>().timetableChangeDao() }
 
     // Unconfined, not a real background dispatcher: a store's `dispatch` then runs its effect
     // handler to completion inline, on whichever thread triggers it (a `LaunchedEffect`'s body).
@@ -172,6 +179,7 @@ fun testAppModule(authenticated: Boolean = false): Module = module {
             lectureService = get(), lectureEventDao = get(), syncMetadataDao = get(), scope = get()
         )
     }
+    single<TimetableChangeRepository> { TimetableChangeRepositoryImpl(dao = get()) }
     single<GradeRepository> { GradeRepositoryImpl(gradeService = get()) }
     single { DocumentCache(dao = get()) }
     single<DocumentRepository> { DocumentRepositoryImpl(documentService = get(), cache = get()) }
@@ -190,6 +198,9 @@ fun testAppModule(authenticated: Boolean = false): Module = module {
     factory { AwaitFullWeekTimetable(repository = get()) }
     factory { RefreshTimetable(repository = get()) }
     factory { GetCachedLectures(repository = get()) }
+    factory { ObserveTimetableChanges(repository = get()) }
+    factory { MarkTimetableChangesSeen(repository = get()) }
+    factory { ClearTimetableChanges(repository = get()) }
     factory { GetSemesters(repository = get()) }
     factory { GetGradesForSemester(repository = get()) }
     factory { GetAllGrades(getSemesters = get(), getGradesForSemester = get()) }
@@ -224,6 +235,11 @@ fun testAppModule(authenticated: Boolean = false): Module = module {
         )
     }
     single { SettingsStore(preferences = get(), scope = get()) }
+    single {
+        TimetableChangesStore(
+            observeChanges = get(), markSeen = get(), clearChanges = get(), scope = get()
+        )
+    }
     single {
         MensaStore(
             getMensaDays = get(),

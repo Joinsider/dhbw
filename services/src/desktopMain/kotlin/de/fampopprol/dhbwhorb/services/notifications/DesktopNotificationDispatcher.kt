@@ -13,6 +13,12 @@ import java.awt.Toolkit
 
 /**
  * Desktop (JVM) implementation of [NotificationDispatcher] using AWT SystemTray.
+ *
+ * A tray balloon has no payload, so what a click opens is remembered here: AWT reports a click on
+ * the last message shown (and a double click on the icon) as one action event, and
+ * [lastMessageOpensChangeHistory] says whether that message was a timetable change. A reminder
+ * clears it, so clicking one does not open the history. `main.kt` sets
+ * [onChangeNotificationClicked].
  */
 class DesktopNotificationDispatcher : NotificationDispatcher {
 
@@ -21,6 +27,13 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
     }
 
     private var trayIcon: TrayIcon? = null
+
+    /** Called on the AWT event thread when the user clicks a change notification. */
+    @Volatile
+    var onChangeNotificationClicked: (() -> Unit)? = null
+
+    @Volatile
+    private var lastMessageOpensChangeHistory = false
 
     init {
         Napier.d("NotificationDispatcher (desktop) instance created", tag = TAG)
@@ -44,6 +57,7 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
             val image = Toolkit.getDefaultToolkit().createImage(ByteArray(0))
             trayIcon = TrayIcon(image, "Horb Studenten App").apply {
                 isImageAutoSize = true
+                addActionListener { onTrayAction() }
             }
 
             // Only add if not already added
@@ -55,6 +69,12 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
         } catch (e: Exception) {
             Napier.e("Failed to setup system tray: ${e.message}", tag = TAG)
         }
+    }
+
+    private fun onTrayAction() {
+        if (!lastMessageOpensChangeHistory) return
+        Napier.d("Change notification clicked (desktop)", tag = TAG)
+        onChangeNotificationClicked?.invoke()
     }
 
     /**
@@ -78,7 +98,12 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
     /**
      * Show a notification using system tray.
      */
-    override suspend fun showNotification(title: String, message: String, notificationKey: String) {
+    override suspend fun showNotification(
+        title: String,
+        message: String,
+        notificationKey: String,
+        opensChangeHistory: Boolean,
+    ) {
         Napier.d("showNotification (desktop) requested: notificationKey=$notificationKey, title='$title', message='$message'", tag = TAG)
         val icon = trayIcon
         if (icon == null) {
@@ -87,6 +112,7 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
         }
 
         try {
+            lastMessageOpensChangeHistory = opensChangeHistory
             icon.displayMessage(title, message, TrayIcon.MessageType.INFO)
             Napier.d("Notification shown for lecture $notificationKey (desktop)", tag = TAG)
         } catch (e: Exception) {
@@ -106,6 +132,7 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
         }
 
         try {
+            lastMessageOpensChangeHistory = true
             icon.displayMessage(title, "$message ($changeCount changes)", TrayIcon.MessageType.INFO)
             Napier.d("Summary notification shown for $changeCount changes (desktop)", tag = TAG)
         } catch (e: Exception) {

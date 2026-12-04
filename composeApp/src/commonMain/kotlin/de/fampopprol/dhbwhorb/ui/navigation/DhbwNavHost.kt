@@ -22,6 +22,7 @@ import de.fampopprol.dhbwhorb.ui.pages.DocumentsPage
 import de.fampopprol.dhbwhorb.ui.pages.GradesPage
 import de.fampopprol.dhbwhorb.ui.pages.MensaPage
 import de.fampopprol.dhbwhorb.ui.pages.SettingsPage
+import de.fampopprol.dhbwhorb.ui.pages.TimetableChangesPage
 import de.fampopprol.dhbwhorb.ui.pages.TimetablePage
 
 /**
@@ -49,6 +50,20 @@ fun DhbwNavHost(
             TimetablePage(
                 initialWeek = entry.toRoute<Route.Timetable>().week,
                 onNavigate = navController::switchTab,
+                onShowChanges = { navController.navigate(Route.TimetableChanges) { launchSingleTop = true } },
+                modifier = modifier
+            )
+        }
+
+        composable<Route.TimetableChanges>(
+            deepLinks = listOf(navDeepLink<Route.TimetableChanges>(basePath = "$DEEP_LINK_SCHEME://changes"))
+        ) {
+            TimetableChangesPage(
+                onBack = {
+                    // A deep link may have opened this screen on its own; back then goes to the
+                    // timetable rather than out of the app.
+                    if (!navController.popBackStack()) navController.switchTab(BottomNavItem.TIMETABLE)
+                },
                 modifier = modifier
             )
         }
