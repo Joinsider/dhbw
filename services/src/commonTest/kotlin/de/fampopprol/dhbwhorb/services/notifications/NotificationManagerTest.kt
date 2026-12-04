@@ -24,12 +24,14 @@ import de.fampopprol.dhbwhorb.data.storage.preferences.NotificationPreferencesIn
 import de.fampopprol.dhbwhorb.data.storage.settings.SettingsStorage
 import de.fampopprol.dhbwhorb.domain.model.LectureCheck
 import de.fampopprol.dhbwhorb.domain.model.LectureCheckOutcome
+import de.fampopprol.dhbwhorb.domain.model.TimetableChangeKind
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminder
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminderPlanner
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminderScheduler
 import de.fampopprol.dhbwhorb.testutil.MockAppDatabase
 import de.fampopprol.dhbwhorb.testutil.MockLectureEventDao
 import de.fampopprol.dhbwhorb.testutil.TestPlatformSettings
+import de.fampopprol.dhbwhorb.testutil.fakes.FakeTimetableChangeRepository
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
@@ -129,8 +131,16 @@ class NotificationManagerTest {
 
         override suspend fun requestPermission(): Boolean = permission
         override suspend fun hasPermission(): Boolean = permission
-        override suspend fun showNotification(title: String, message: String, notificationKey: String) {
+        val opensChangeHistory = mutableListOf<Boolean>()
+
+        override suspend fun showNotification(
+            title: String,
+            message: String,
+            notificationKey: String,
+            opensChangeHistory: Boolean,
+        ) {
             singleNotifications += Triple(title, message, notificationKey)
+            this.opensChangeHistory += opensChangeHistory
         }
         override suspend fun showSummaryNotification(title: String, message: String, changeCount: Int) {
             summaryNotifications += Triple(title, message, changeCount)
@@ -152,6 +162,7 @@ class NotificationManagerTest {
     private lateinit var preferencesInteractor: NotificationPreferencesInteractor
     private lateinit var reminderScheduler: RecordingLectureReminderScheduler
     private lateinit var reminderPlanner: LectureReminderPlanner
+    private lateinit var changeHistory: FakeTimetableChangeRepository
 
     @BeforeTest
     fun setup() {
@@ -159,6 +170,7 @@ class NotificationManagerTest {
         preferences = NotificationPreferences(settingsStorage)
         preferencesInteractor = NotificationPreferencesInteractor(preferences)
         reminderScheduler = RecordingLectureReminderScheduler()
+        changeHistory = FakeTimetableChangeRepository()
         reminderPlanner = LectureReminderPlanner(
             lectureEventDao = MockLectureEventDao(),
             preferences = preferencesInteractor,
@@ -187,6 +199,7 @@ class NotificationManagerTest {
         dispatcher = dispatcher,
         preferences = preferencesInteractor,
         reminders = reminderPlanner,
+        changeHistory = changeHistory,
         widgetRefresher = widgetRefresher?.let { refresh -> de.fampopprol.dhbwhorb.services.widget.WidgetRefresher { refresh() } },
         clock = { recordedAt },
     )
@@ -267,6 +280,7 @@ class NotificationManagerTest {
 
         assertIs<Outcome.Ok<Unit>>(result)
         assertEquals(1, dispatcher.singleNotifications.size)
+        assertEquals(listOf(true), dispatcher.opensChangeHistory, "a tap on a change opens the history")
         assertTrue(dispatcher.summaryNotifications.isEmpty())
         assertTrue(widgetRefreshed, "the cache moved, so the widget must be told to refresh")
     }
@@ -385,5 +399,92 @@ class NotificationManagerTest {
         val afterRestart = NotificationPreferencesInteractor(preferences)
 
         assertEquals(LectureCheck(recordedAt, LectureCheckOutcome.SUCCESS), afterRestart.lastLectureCheck.value)
+    }
+
+    // ── Change history ──────────────────────────────────────────────────────────────────────
+
+    private val twoNewLectures = listOf(
+        LectureEventEntity(
+            lectureId = 1,
+            shortSubjectName = "MATHE",
+            fullSubjectName = "Mathematik 1",
+            startTime = LocalDateTime(2026, 3, 4, 10, 0),
+            endTime = LocalDateTime(2026, 3, 4, 11, 30),
+            location = "HOR-100",
+        ),
+        LectureEventEntity(
+            lectureId = 2,
+            shortSubjectName = "PROG",
+            fullSubjectName = "Programmieren 1",
+            startTime = LocalDateTime(2026, 3, 4, 13, 0),
+            endTime = LocalDateTime(2026, 3, 4, 14, 30),
+            location = "",
+        ),
+    )
+
+    private fun alertsOn() {
+        preferences.setNotificationsEnabled(true)
+        preferences.setLectureAlertsEnabled(true)
+        preferencesInteractor.refresh()
+    }
+
+    @Test
+    fun checkAndNotify_keepsEveryNotifiedChange_inTheHistory() = runTest {
+        alertsOn()
+
+        manager(currentWeekLectures = twoNewLectures).checkAndNotify()
+
+        // One summary notification, but the history holds each change on its own.
+        val stored = changeHistory.changes
+        assertEquals(2, stored.size)
+        assertTrue(stored.all { it.kind == TimetableChangeKind.ADDED })
+        assertTrue(stored.all { it.detectedAtEpochMillis == recordedAt }, "the check's time is what the history groups by")
+        assertTrue(stored.none { it.isSeen })
+        assertEquals(setOf("MATHE", "PROG"), stored.map { it.courseName }.toSet())
+        assertEquals("HOR-100", stored.first { it.courseName == "MATHE" }.location)
+        assertEquals(null, stored.first { it.courseName == "PROG" }.location, "a blank room is no room")
+    }
+
+    @Test
+    fun checkAndNotify_noChanges_keepsNothing() = runTest {
+        alertsOn()
+
+        manager().checkAndNotify()
+
+        assertTrue(changeHistory.changes.isEmpty())
+    }
+
+    @Test
+    fun checkAndNotify_alertsOff_keepsNothing() = runTest {
+        preferences.setNotificationsEnabled(false)
+        preferencesInteractor.refresh()
+
+        manager(currentWeekLectures = twoNewLectures).checkAndNotify()
+
+        assertTrue(changeHistory.changes.isEmpty(), "only what the user was notified about belongs in the history")
+    }
+
+    @Test
+    fun checkAndNotify_aHistoryThatCannotBeWritten_doesNotFailTheRun() = runTest {
+        alertsOn()
+        changeHistory.failWith = AppError.Storage("disk full")
+        val dispatcher = RecordingNotificationDispatcher()
+
+        val result = manager(dispatcher, currentWeekLectures = twoNewLectures).checkAndNotify()
+
+        assertIs<Outcome.Ok<Unit>>(result)
+        assertEquals(1, dispatcher.summaryNotifications.size, "the notification still goes out")
+    }
+
+    @Test
+    fun theReminderPath_neverWritesToTheHistory() = runTest {
+        alertsOn()
+        preferences.setReminderLeadMinutes(15)
+        preferencesInteractor.refresh()
+
+        manager().checkAndNotify()
+
+        assertEquals(1, reminderScheduler.replaceAllCallCount)
+        assertTrue(changeHistory.changes.isEmpty(), "a reminder is not a change")
     }
 }

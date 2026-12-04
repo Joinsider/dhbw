@@ -31,12 +31,14 @@ struct TimetableScreen: View {
     @AppStorage("timetableLayout") private var layoutRaw = TimetableLayout.grid.rawValue
     @State private var focusedOffset = 0
     @State private var refreshError: String?
+    @State private var showsChanges = false
 
     /// A year in each direction. `TabView` keeps a handful of pages alive around the current one,
     /// so the range costs nothing until it is scrolled through.
     private static let offsets = Array(-52...52)
 
     private var layout: TimetableLayout { TimetableLayout(rawValue: layoutRaw) ?? .grid }
+    private var unseenChanges: Int { Int(model.timetableChanges.state.unseenCount) }
     private var state: TimetableState { model.timetable.state }
     private var week: WeekState { state.week(offset: Int32(focusedOffset)) }
 
@@ -44,12 +46,25 @@ struct TimetableScreen: View {
         VStack(spacing: 0) {
             #if os(iOS)
             weekBar
-            Divider()
             #endif
             pages
         }
+        #if os(iOS)
+        // One background behind the whole screen, running under the bars to every edge — a bar
+        // material above and the bare window beside the side tab bar broke it into grey and white.
+        // White for the grid, as in Apple's Calendar; grouped grey for the agenda, as on Grades.
+        .background {
+            (layout == .grid ? Color.platformBackground : Color.platformGroupedBackground)
+                .ignoresSafeArea()
+        }
+        #endif
         .navigationTitle("timetable.title")
-        .platformInlineTitle()
+        #if os(iOS)
+        // Large, like the other four tabs, but in one row with the toolbar buttons: `.large` would
+        // put the buttons on a row of their own above the title, which on an iPhone leaves a gap
+        // over the week bar.
+        .toolbarTitleDisplayMode(.inlineLarge)
+        #endif
         #if os(macOS)
         .navigationSubtitle(Text(verbatim: weekSubtitle))
         #endif
@@ -78,6 +93,18 @@ struct TimetableScreen: View {
                     #endif
             }
         }
+        .onChange(of: model.app.state.changeHistoryRequested, initial: true) { _, requested in
+            guard requested else { return }
+            showsChanges = true
+            model.app.dispatch(AppIntentChangeHistoryShown())
+        }
+        .sheet(isPresented: $showsChanges) {
+            TimetableChangesSheet()
+                #if os(iOS)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                #endif
+        }
         .alert(
             Text("common.error"),
             isPresented: Binding(get: { refreshError != nil }, set: { if !$0 { refreshError = nil } })
@@ -97,6 +124,19 @@ struct TimetableScreen: View {
     /// buttons live here as well, because there is no week bar to hold them.
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        // The change history: everything the background check notified about. The badge counts
+        // what arrived since the history was last opened.
+        ToolbarItem(placement: .primaryAction) {
+            Button { showsChanges = true } label: {
+                Image(systemName: "clock.arrow.circlepath")
+                    .overlay(alignment: .topTrailing) { changesBadge }
+            }
+            .help(Text("changes.open"))
+            .accessibilityLabel(Text("changes.open"))
+            .accessibilityValue(unseenChanges > 0 ? Text("changes.unseen \(unseenChanges)") : Text(verbatim: ""))
+            .accessibilityIdentifier("timetableChangesButton")
+        }
+
         ToolbarItem(placement: .primaryAction) {
             Button {
                 layoutRaw = (layout == .grid ? TimetableLayout.list : .grid).rawValue
@@ -147,6 +187,24 @@ struct TimetableScreen: View {
         #endif
     }
 
+    /// The count of unseen changes on the history button. Drawn by hand: toolbar items take no
+    /// `.badge`, which only list rows, tabs and menus show.
+    @ViewBuilder
+    private var changesBadge: some View {
+        if unseenChanges > 0 {
+            Text(verbatim: unseenChanges > 99 ? "99+" : "\(unseenChanges)")
+                .font(.system(size: 10, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 16, minHeight: 16)
+                .background(Color.red, in: Capsule())
+                .offset(x: 9, y: -8)
+                .accessibilityHidden(true)
+        }
+    }
+
+    #if os(iOS)
     /// Week range with a step button on either side.
     ///
     /// The buttons exist next to the swipe because a swipe is invisible: nothing on the screen
@@ -156,7 +214,10 @@ struct TimetableScreen: View {
         HStack(spacing: 8) {
             Button { step(-1) } label: {
                 Image(systemName: "chevron.left").font(.body.weight(.semibold))
+                    .frame(width: 22, height: 22)
             }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
             .accessibilityLabel(Text("timetable.previousWeek"))
             .accessibilityIdentifier("timetablePreviousWeek")
 
@@ -183,14 +244,19 @@ struct TimetableScreen: View {
 
             Button { step(1) } label: {
                 Image(systemName: "chevron.right").font(.body.weight(.semibold))
+                    .frame(width: 22, height: 22)
             }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
             .accessibilityLabel(Text("timetable.nextWeek"))
             .accessibilityIdentifier("timetableNextWeek")
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .tint(accentChoice.accent)
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
     }
+    #endif
 
     /// A paging `TabView` rather than a `ScrollView` with `.scrollPosition`.
     ///
@@ -201,13 +267,26 @@ struct TimetableScreen: View {
     @ViewBuilder
     private var pages: some View {
         #if os(iOS)
-        TabView(selection: $focusedOffset) {
-            ForEach(Self.offsets, id: \.self) { offset in
-                WeekPage(week: state.week(offset: Int32(offset)), offset: offset, layout: layout)
+        // A page of the paging view gets no safe area of its own, so both layouts were cut off
+        // above the home indicator. The pager therefore reaches the bottom edge, and the bottom
+        // inset measured here goes back to the page, which keeps its last row clear of the home
+        // indicator. Only the bottom: a pager that overlaps the side tab bar of a wide iPhone
+        // shifts its pages sideways.
+        GeometryReader { proxy in
+            TabView(selection: $focusedOffset) {
+                ForEach(Self.offsets, id: \.self) { offset in
+                    WeekPage(
+                        week: state.week(offset: Int32(offset)),
+                        offset: offset,
+                        layout: layout,
+                        listInsets: proxy.safeAreaInsets
+                    )
                     .tag(offset)
+                }
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
+        .ignoresSafeArea(.container, edges: .bottom)
         #else
         // A Mac has no page swipe, and a paging TabView there would be a row of tabs across the
         // top. One week at a time, changed by the toolbar and ⌘← / ⌘→.
@@ -238,6 +317,9 @@ private struct WeekPage: View {
     let week: WeekState
     let offset: Int
     let layout: TimetableLayout
+    /// The safe area the paging view takes from its pages, handed back to both layouts (iOS only;
+    /// only the bottom is used).
+    var listInsets = EdgeInsets()
 
     var body: some View {
         Group {
@@ -245,6 +327,7 @@ private struct WeekPage: View {
             case .grid:
                 TimetableGrid(
                     week: week,
+                    bottomInset: listInsets.bottom,
                     onLecture: { model.timetable.dispatch(TimetableIntentLectureOpened(lecture: $0)) },
                     onRefresh: { model.timetable.dispatch(TimetableIntentRefresh(offset: Int32(offset))) }
                 )
@@ -292,6 +375,12 @@ private struct WeekPage: View {
             }
         }
         .platformGroupedList()
+        #if os(iOS)
+        .safeAreaPadding(.bottom, listInsets.bottom)
+        // Explicit, because without a safe area the inset grouped list worked its side margins out
+        // wrong beside the side tab bar of a wide iPhone: 20 points on the left, none on the right.
+        .contentMargins(.horizontal, 20, for: .scrollContent)
+        #endif
         .refreshable {
             model.timetable.dispatch(TimetableIntentRefresh(offset: Int32(offset)))
         }
@@ -306,7 +395,8 @@ extension WeekState {
     /// the same list a different way.
     var days: [(key: String, title: String, lectures: [Lecture])] {
         let grouped = Dictionary(grouping: lectures) { lecture in
-            "\(lecture.start.year)-\(lecture.start.month.ordinal)-\(lecture.start.day)"
+            // Zero-padded, because the keys are sorted as text: unpadded, the 11th came before the 7th.
+            String(format: "%04d-%02d-%02d", Int(lecture.start.year), Int(lecture.start.month.ordinal), Int(lecture.start.day))
         }
         return grouped.keys.sorted().compactMap { key in
             guard let dayLectures = grouped[key]?.sorted(by: { $0.start.compareTo(other: $1.start) < 0 }),

@@ -26,6 +26,9 @@ sealed interface Route {
     @Serializable
     data class Timetable(val week: Int? = null) : Route
 
+    /** The change history, opened from the timetable. Not a tab of its own. */
+    @Serializable
+    data object TimetableChanges : Route
 
     @Serializable
     data object Grades : Route
@@ -46,6 +49,7 @@ const val DEEP_LINK_SCHEME = "dhbw"
 /** Which tab is highlighted for a route. */
 fun Route.toNavItem(): BottomNavItem = when (this) {
     is Route.Timetable -> BottomNavItem.TIMETABLE
+    Route.TimetableChanges -> BottomNavItem.TIMETABLE
     is Route.Grades -> BottomNavItem.GRADES
     Route.Documents -> BottomNavItem.DOCUMENTS
     Route.Mensa -> BottomNavItem.MENSA

@@ -12,10 +12,12 @@ import de.fampopprol.dhbwhorb.services.notifications.NotificationDispatcher
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminderScheduler
 import de.fampopprol.dhbwhorb.services.reminders.NoLectureReminderScheduler
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 actual fun servicesPlatformModule(): Module = module {
-    single<NotificationDispatcher> { DesktopNotificationDispatcher() }
+    // Bound under both types: main.kt sets the tray click callback on the concrete class.
+    single { DesktopNotificationDispatcher() } bind NotificationDispatcher::class
     single { DesktopLectureMonitorScheduler(scope = get()) }
     single<LectureReminderScheduler> { NoLectureReminderScheduler() }
 }

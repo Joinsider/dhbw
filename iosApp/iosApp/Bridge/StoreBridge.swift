@@ -62,3 +62,9 @@ extension MensaStoreBridge: StoreBridge {
     typealias Intent = any MensaIntent
     typealias Effect = any MensaEffect
 }
+
+extension TimetableChangesStoreBridge: StoreBridge {
+    typealias State = TimetableChangesState
+    typealias Intent = any TimetableChangesIntent
+    typealias Effect = any TimetableChangesEffect
+}

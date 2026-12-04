@@ -123,6 +123,7 @@ class KoinGraphTest {
             assertNotNull(koin.get<PreferencesRepository>())
             assertNotNull(koin.get<MensaRepository>())
             assertNotNull(koin.get<MensaCardRepository>())
+            assertNotNull(koin.get<de.fampopprol.dhbwhorb.domain.repository.TimetableChangeRepository>())
 
             assertNotNull(koin.get<LoginWithCredentials>())
             assertNotNull(koin.get<Logout>())
@@ -172,6 +173,7 @@ class KoinGraphTest {
             de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureEventDao::class,
             de.fampopprol.dhbwhorb.data.storage.database.dao.timetable.LectureLecturerCrossRefDao::class,
             de.fampopprol.dhbwhorb.data.storage.database.dao.SyncMetadataDao::class,
+            de.fampopprol.dhbwhorb.domain.repository.TimetableChangeRepository::class,
             de.fampopprol.dhbwhorb.services.notifications.NotificationDispatcher::class,
             // Bound per platform (Glance on Android, a Swift closure on iOS) or not at all.
             de.fampopprol.dhbwhorb.services.widget.WidgetRefresher::class,
@@ -199,7 +201,10 @@ class KoinGraphTest {
             de.fampopprol.dhbwhorb.domain.usecase.GetMensaDayPlan::class,
             de.fampopprol.dhbwhorb.domain.usecase.GetLastMensaCardBalance::class,
             de.fampopprol.dhbwhorb.domain.usecase.SaveMensaCardBalance::class,
-            de.fampopprol.dhbwhorb.domain.usecase.ClearMensaCardBalance::class
+            de.fampopprol.dhbwhorb.domain.usecase.ClearMensaCardBalance::class,
+            de.fampopprol.dhbwhorb.domain.usecase.ObserveTimetableChanges::class,
+            de.fampopprol.dhbwhorb.domain.usecase.MarkTimetableChangesSeen::class,
+            de.fampopprol.dhbwhorb.domain.usecase.ClearTimetableChanges::class
         )
     }
 }

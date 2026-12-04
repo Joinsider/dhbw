@@ -13,6 +13,7 @@ import de.fampopprol.dhbwhorb.presentation.grades.GradesStore
 import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesStore
 import org.koin.dsl.module
 
 /**
@@ -49,6 +50,16 @@ val presentationModule = module {
             getWeekTimetable = get(),
             awaitFullWeekTimetable = get(),
             refreshTimetable = get(),
+            scope = get()
+        )
+    }
+
+    // Not in sessionScopedStores above: it mirrors a table that logout empties anyway.
+    single {
+        TimetableChangesStore(
+            observeChanges = get(),
+            markSeen = get(),
+            clearChanges = get(),
             scope = get()
         )
     }

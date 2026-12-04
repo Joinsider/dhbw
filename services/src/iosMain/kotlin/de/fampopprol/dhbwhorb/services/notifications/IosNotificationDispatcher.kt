@@ -20,7 +20,6 @@ class IosNotificationDispatcher : NotificationDispatcher {
 
     companion object {
         private const val TAG = "NotificationDispatcher"
-        private const val CATEGORY_LECTURE_CHANGE = "LECTURE_CHANGE"
     }
 
     private val notificationCenter = UNUserNotificationCenter.currentNotificationCenter()
@@ -63,7 +62,12 @@ class IosNotificationDispatcher : NotificationDispatcher {
     /**
      * Show a notification for a single lecture change.
      */
-    override suspend fun showNotification(title: String, message: String, notificationKey: String) {
+    override suspend fun showNotification(
+        title: String,
+        message: String,
+        notificationKey: String,
+        opensChangeHistory: Boolean,
+    ) {
         if (!hasPermission()) {
             Napier.w("Cannot show notification: permission not granted", tag = TAG)
             return
@@ -73,7 +77,8 @@ class IosNotificationDispatcher : NotificationDispatcher {
             setTitle(title)
             setBody(message)
             setSound(UNNotificationSound.defaultSound())
-            setCategoryIdentifier(CATEGORY_LECTURE_CHANGE)
+            // The category is what makes a tap open the change history, see NotificationTap.
+            if (opensChangeHistory) setCategoryIdentifier(NotificationTap.CHANGE_CATEGORY)
         }
 
         val request = UNNotificationRequest.requestWithIdentifier(
@@ -110,7 +115,7 @@ class IosNotificationDispatcher : NotificationDispatcher {
             setTitle(title)
             setBody(message)
             setSound(UNNotificationSound.defaultSound())
-            setCategoryIdentifier(CATEGORY_LECTURE_CHANGE)
+            setCategoryIdentifier(NotificationTap.CHANGE_CATEGORY)
         }
 
         val request = UNNotificationRequest.requestWithIdentifier(

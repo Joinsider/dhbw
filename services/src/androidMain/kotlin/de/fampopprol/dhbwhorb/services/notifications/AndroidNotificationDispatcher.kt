@@ -94,7 +94,12 @@ class AndroidNotificationDispatcher(private val context: Context) : Notification
      * Show a notification for a single lecture change.
      */
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    override suspend fun showNotification(title: String, message: String, notificationKey: String) {
+    override suspend fun showNotification(
+        title: String,
+        message: String,
+        notificationKey: String,
+        opensChangeHistory: Boolean,
+    ) {
         if (!hasPermission()) {
             Napier.w("Cannot show notification: permission not granted", tag = TAG)
             return
@@ -108,6 +113,12 @@ class AndroidNotificationDispatcher(private val context: Context) : Notification
                 .setStyle(NotificationCompat.BigTextStyle().bigText(message))
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
+
+            // A change opens the change history; a reminder (which comes through here too) has no
+            // content intent and only goes away when tapped, as before.
+            if (opensChangeHistory) {
+                NotificationTapIntent.changeHistory(context)?.let(notificationBuilder::setContentIntent)
+            }
 
             // Create a large icon bitmap with school emoji to resemble Icons.Default.School
             try {
@@ -155,6 +166,7 @@ class AndroidNotificationDispatcher(private val context: Context) : Notification
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setAutoCancel(true)
                 .setNumber(changeCount)
+                .setContentIntent(NotificationTapIntent.changeHistory(context))
                 .build()
 
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_BASE, notification)

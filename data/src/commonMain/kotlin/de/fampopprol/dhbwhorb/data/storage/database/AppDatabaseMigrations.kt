@@ -13,7 +13,7 @@ import androidx.sqlite.execSQL
  * Raising this constant obliges you to add the matching [Migration] to [APP_DATABASE_MIGRATIONS]
  * and to commit the schema export Room writes to `data/schemas/`. The guard test fails otherwise.
  */
-const val APP_DATABASE_VERSION = 7
+const val APP_DATABASE_VERSION = 8
 
 /**
  * Schema 5 adds `grades.resultId`, the key to a module's "Ergebnisdetails" page in Dualis.
@@ -67,12 +67,43 @@ private val MIGRATION_6_7 = object : Migration(6, 7) {
 }
 
 /**
+ * Schema 8 adds `timetable_changes`, the history of every timetable change the background check
+ * notified the user about.
+ *
+ * A new table only, so an upgrade keeps everything cached and starts with an empty history.
+ */
+private val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(connection: androidx.sqlite.SQLiteConnection) {
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `timetable_changes` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`detectedAtMillis` INTEGER NOT NULL, " +
+                "`kind` TEXT NOT NULL, " +
+                "`courseName` TEXT NOT NULL, " +
+                "`startTime` TEXT NOT NULL, " +
+                "`endTime` TEXT, " +
+                "`previousStartTime` TEXT, " +
+                "`previousEndTime` TEXT, " +
+                "`previousLocation` TEXT, " +
+                "`location` TEXT, " +
+                "`previousLecturers` TEXT NOT NULL, " +
+                "`lecturers` TEXT NOT NULL, " +
+                "`seen` INTEGER NOT NULL)"
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_timetable_changes_detectedAtMillis` " +
+                "ON `timetable_changes` (`detectedAtMillis`)"
+        )
+    }
+}
+
+/**
  * Migrations for every schema step at or above [OLDEST_SUPPORTED_SCHEMA_VERSION].
  *
  * Raising [APP_DATABASE_VERSION] obliges you to add the matching step here; the guard test in
  * `:data` fails otherwise.
  */
-val APP_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+val APP_DATABASE_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
 /**
  * The oldest schema version that carries real user data.
