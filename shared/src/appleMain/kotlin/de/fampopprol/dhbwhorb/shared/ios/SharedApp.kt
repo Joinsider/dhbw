@@ -15,6 +15,7 @@ import de.fampopprol.dhbwhorb.presentation.grades.GradesStore
 import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesStore
 import de.fampopprol.dhbwhorb.services.notifications.LectureMonitorScheduler
 import de.fampopprol.dhbwhorb.services.notifications.LectureNotificationTexts
 import de.fampopprol.dhbwhorb.services.notifications.NotificationDispatcher
@@ -88,6 +89,9 @@ object SharedApp {
     val documents: DocumentsStoreBridge by lazy { DocumentsStoreBridge(koin.get<DocumentsStore>()) }
     val settings: SettingsStoreBridge by lazy { SettingsStoreBridge(koin.get<SettingsStore>()) }
     val mensa: MensaStoreBridge by lazy { MensaStoreBridge(koin.get<MensaStore>()) }
+    val timetableChanges: TimetableChangesStoreBridge by lazy {
+        TimetableChangesStoreBridge(koin.get<TimetableChangesStore>())
+    }
 
     /**
      * The background-refresh scheduler, for the two things only Swift can time: registering the

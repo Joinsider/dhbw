@@ -214,4 +214,34 @@
     <string name="mensa_card_error_not_supported">Diese Karte ist kein unterstützter Mensa-Ausweis.</string>
     <string name="mensa_card_error_tag_lost">Verbindung verloren. Bitte halte den Ausweis ruhig ans Gerät.</string>
     <string name="mensa_card_error_read_failed">Ausweis konnte nicht gelesen werden (%1$s).</string>
+
+    <!-- Änderungsverlauf des Stundenplans -->
+    <string name="changes_title">Änderungen im Stundenplan</string>
+    <string name="changes_open">Änderungen im Stundenplan anzeigen</string>
+    <string name="changes_unseen">%1$d neu</string>
+    <string name="changes_new_badge">Neu</string>
+    <string name="changes_today">Heute</string>
+    <string name="changes_yesterday">Gestern</string>
+    <string name="changes_date">%1$s, %2$s.%3$s.</string>
+    <string name="changes_count">%1$d Änderungen</string>
+    <string name="changes_count_one">1 Änderung</string>
+    <string name="changes_empty_title">Noch keine Änderungen</string>
+    <string name="changes_empty_text">Wird eine Vorlesung verschoben, fällt aus oder bekommt einen neuen Raum oder Dozenten, findest du das hier, sobald die App dich darüber benachrichtigt hat.</string>
+    <string name="changes_clear">Verlauf leeren</string>
+    <string name="changes_clear_title">Verlauf leeren?</string>
+    <string name="changes_clear_text">Alle erfassten Änderungen werden entfernt. Dein Stundenplan bleibt unverändert.</string>
+    <string name="changes_clear_confirm">Leeren</string>
+    <string name="changes_kind_moved">Verschoben</string>
+    <string name="changes_kind_room">Raumwechsel</string>
+    <string name="changes_kind_lecturer">Dozentenwechsel</string>
+    <string name="changes_kind_became_exam">Jetzt eine Prüfung</string>
+    <string name="changes_kind_no_longer_exam">Keine Prüfung mehr</string>
+    <string name="changes_kind_cancelled">Fällt aus</string>
+    <string name="changes_kind_added">Neu im Plan</string>
+    <string name="changes_no_lecturer">Kein Dozent</string>
+    <string name="changes_no_room">Kein Raum</string>
+    <string name="changes_unknown">unbekannt</string>
+    <string name="changes_became_exam_text">Statt der Vorlesung findet eine Prüfung statt.</string>
+    <string name="changes_no_longer_exam_text">Wieder eine normale Vorlesung.</string>
+    <string name="changes_past">Vorbei</string>
 </resources>

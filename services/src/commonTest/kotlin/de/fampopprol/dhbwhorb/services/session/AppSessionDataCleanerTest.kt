@@ -34,7 +34,7 @@ private class RecordingDispatcher : NotificationDispatcher {
 
     override suspend fun requestPermission(): Boolean = true
     override suspend fun hasPermission(): Boolean = true
-    override suspend fun showNotification(title: String, message: String, notificationKey: String) = Unit
+    override suspend fun showNotification(title: String, message: String, notificationKey: String, opensChangeHistory: Boolean) = Unit
     override suspend fun showSummaryNotification(title: String, message: String, changeCount: Int) = Unit
     override suspend fun cancelAllDelivered() {
         cancelled++

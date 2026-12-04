@@ -54,10 +54,23 @@ class AppStore(
         dispatch(AppIntent.WatchAutoLogin)
     }
 
-    override fun dedupeKey(intent: AppIntent): Any = when (intent) {
+    override fun dedupeKey(intent: AppIntent): Any? = when (intent) {
         AppIntent.LogoutRequested -> "logout"
         AppIntent.Started, AppIntent.LoggedIn -> "session"
         AppIntent.WatchAutoLogin -> "watch-auto-login"
+        // Applied immediately, see below; they never reach a coroutine.
+        AppIntent.ChangeHistoryRequested, AppIntent.ChangeHistoryShown -> null
+    }
+
+    /**
+     * The notification tap and its acknowledgement are plain flag flips, reduced on the caller's
+     * thread so the request is in the state by the time `dispatch` returns — Android's activity and
+     * Swift's notification delegate read nothing back, but the UI that reacts must not miss it.
+     */
+    override fun immediate(intent: AppIntent): AppMsg? = when (intent) {
+        AppIntent.ChangeHistoryRequested -> AppMsg.ChangeHistoryRequested
+        AppIntent.ChangeHistoryShown -> AppMsg.ChangeHistoryShown
+        else -> null
     }
 
     override fun reduce(state: AppState, msg: AppMsg): AppState = reduceApp(state, msg)
@@ -91,6 +104,9 @@ class AppStore(
                 sessionScopedStores().forEach { it.reset() }
                 emit(AppMsg.AutoLoginBlocked)
             }
+
+            // Handled by immediate().
+            AppIntent.ChangeHistoryRequested, AppIntent.ChangeHistoryShown -> Unit
 
             AppIntent.LogoutRequested -> {
                 val result = logout()
@@ -149,8 +165,17 @@ fun reduceApp(state: AppState, msg: AppMsg): AppState = when (msg) {
 
     AppMsg.LoggedOut -> AppState(isRestoring = false)
 
-    AppMsg.AutoLoginBlocked -> AppState(isRestoring = false, reLoginRequired = true)
+    // A pending notification tap survives: after the user logs in again, the history still opens.
+    // A deliberate logout (above) drops it — whoever logs in next did not tap anything.
+    AppMsg.AutoLoginBlocked -> AppState(
+        isRestoring = false,
+        reLoginRequired = true,
+        changeHistoryRequested = state.changeHistoryRequested
+    )
 
     // The session could not be read, so it is not known yet: stay restoring, change nothing else.
     AppMsg.CredentialsLocked -> state.copy(isRestoring = true)
+
+    AppMsg.ChangeHistoryRequested -> state.copy(changeHistoryRequested = true)
+    AppMsg.ChangeHistoryShown -> state.copy(changeHistoryRequested = false)
 }

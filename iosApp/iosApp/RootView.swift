@@ -25,6 +25,7 @@ final class AppModel {
     let documents: StoreBox<DocumentsStoreBridge>
     let mensa: StoreBox<MensaStoreBridge>
     let settings: StoreBox<SettingsStoreBridge>
+    let timetableChanges: StoreBox<TimetableChangesStoreBridge>
 
     init() {
         let shared = SharedApp.shared.start()
@@ -35,6 +36,7 @@ final class AppModel {
         documents = StoreBox(shared.documents)
         mensa = StoreBox(shared.mensa)
         settings = StoreBox(shared.settings)
+        timetableChanges = StoreBox(shared.timetableChanges)
 
         // The login screen finishes by telling the app store, not by navigating itself: the root
         // decides what is on screen, from one flag, the way `DhbwNavHost` does on the other two
@@ -59,6 +61,10 @@ final class AppModel {
             app.dispatch(AppIntentStarted())
         }
 #endif
+
+        // The change history follows its table for the life of the app: the timetable's badge
+        // counts what is unseen, and a background check that finds something updates it live.
+        timetableChanges.dispatch(TimetableChangesIntentWatch())
 
         settings.dispatch(SettingsIntentLoad())
         // Keeps `lastLectureCheck` current while the app runs, so Settings and the menu bar show a
@@ -167,21 +173,26 @@ struct RootView: View {
 /// leaving Grades open on a semester and coming back shows that semester again.
 struct MainTabView: View {
 
+    private enum Section: Hashable { case timetable, grades, documents, mensa, settings }
+
+    @Environment(AppModel.self) private var model
+    @State private var selection: Section = .timetable
+
     var body: some View {
-        TabView {
-            Tab("nav.timetable", systemImage: "calendar") {
+        TabView(selection: $selection) {
+            Tab("nav.timetable", systemImage: "calendar", value: .timetable) {
                 NavigationStack { TimetableScreen() }
             }
-            Tab("nav.grades", systemImage: "chart.bar.doc.horizontal") {
+            Tab("nav.grades", systemImage: "chart.bar.doc.horizontal", value: .grades) {
                 NavigationStack { GradesScreen() }
             }
-            Tab("nav.documents", systemImage: "doc.text") {
+            Tab("nav.documents", systemImage: "doc.text", value: .documents) {
                 NavigationStack { DocumentsScreen() }
             }
-            Tab("nav.mensa", systemImage: "fork.knife") {
+            Tab("nav.mensa", systemImage: "fork.knife", value: .mensa) {
                 NavigationStack { MensaScreen() }
             }
-            Tab("nav.settings", systemImage: "gearshape") {
+            Tab("nav.settings", systemImage: "gearshape", value: .settings) {
                 NavigationStack { SettingsScreen() }
             }
         }
@@ -190,6 +201,11 @@ struct MainTabView: View {
         // iPhone and iPad keep the tab bar.
         .tabViewStyle(.sidebarAdaptable)
         #endif
+        // A tapped change notification: the history is a sheet of the timetable, so go there
+        // first; `TimetableScreen` opens the sheet and clears the request.
+        .onChange(of: model.app.state.changeHistoryRequested, initial: true) { _, requested in
+            if requested { selection = .timetable }
+        }
     }
 }
 

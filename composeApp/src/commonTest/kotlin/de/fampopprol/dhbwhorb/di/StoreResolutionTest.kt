@@ -13,6 +13,7 @@ import de.fampopprol.dhbwhorb.presentation.grades.GradesStore
 import de.fampopprol.dhbwhorb.presentation.mensa.MensaStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesStore
 import de.fampopprol.dhbwhorb.testutil.testKoin
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -37,6 +38,7 @@ class StoreResolutionTest {
         assertNotNull(koin.get<DocumentsStore>())
         assertNotNull(koin.get<SettingsStore>())
         assertNotNull(koin.get<MensaStore>())
+        assertNotNull(koin.get<TimetableChangesStore>())
     }
 
     @Test
@@ -47,6 +49,8 @@ class StoreResolutionTest {
         assertSame(koin.get<GradesStore>(), koin.get<GradesStore>())
         assertSame(koin.get<DocumentsStore>(), koin.get<DocumentsStore>())
         assertSame(koin.get<MensaStore>(), koin.get<MensaStore>())
+        // The timetable's badge and the history screen have to read the same store.
+        assertSame(koin.get<TimetableChangesStore>(), koin.get<TimetableChangesStore>())
         assertSame(koin.get<AppStore>(), koin.get<AppStore>())
     }
 }

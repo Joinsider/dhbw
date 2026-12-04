@@ -19,7 +19,7 @@ class NotificationDispatcherTest {
     private class MinimalDispatcher : NotificationDispatcher {
         override suspend fun requestPermission() = true
         override suspend fun hasPermission() = true
-        override suspend fun showNotification(title: String, message: String, notificationKey: String) = Unit
+        override suspend fun showNotification(title: String, message: String, notificationKey: String, opensChangeHistory: Boolean) = Unit
         override suspend fun showSummaryNotification(title: String, message: String, changeCount: Int) = Unit
     }
 

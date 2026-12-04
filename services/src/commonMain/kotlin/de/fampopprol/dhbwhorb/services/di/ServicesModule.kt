@@ -39,6 +39,7 @@ val servicesModule = module {
             dispatcher = get(),
             preferences = get(),
             reminders = get(),
+            changeHistory = get(),
             // Android binds a Glance refresher in :composeApp, iOS one that calls into Swift.
             // Desktop binds none, and nothing about that is a failure.
             widgetRefresher = getOrNull<WidgetRefresher>()

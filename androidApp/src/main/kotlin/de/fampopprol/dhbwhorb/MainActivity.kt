@@ -6,6 +6,7 @@
 
 package de.fampopprol.dhbwhorb
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
@@ -17,7 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.lifecycleScope
 import de.fampopprol.dhbwhorb.data.storage.preferences.NotificationPreferencesInteractor
+import de.fampopprol.dhbwhorb.presentation.app.AppIntent
+import de.fampopprol.dhbwhorb.presentation.app.AppStore
 import de.fampopprol.dhbwhorb.services.notifications.LectureMonitorScheduler
+import de.fampopprol.dhbwhorb.services.notifications.NotificationTapIntent
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminderPlanner
 import de.fampopprol.dhbwhorb.widget.sync.WidgetSyncWorker
 import io.github.aakira.napier.Napier
@@ -34,6 +38,7 @@ class MainActivity : ComponentActivity() {
     private val notificationPreferences: NotificationPreferencesInteractor by inject()
     private val lectureMonitorScheduler: LectureMonitorScheduler by inject()
     private val reminderPlanner: LectureReminderPlanner by inject()
+    private val appStore: AppStore by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // System bars draw under app content; insets are handled by the theme.
@@ -41,6 +46,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent { App() }
+
+        // Not on a recreation: the intent that started the activity is handed back with it, and
+        // rotating the phone must not open the history a second time.
+        if (savedInstanceState == null) handleNotificationTap(intent)
 
         // Portrait on phones, free rotation on tablets and foldables.
         requestedOrientation = if (isPhone()) {
@@ -53,6 +62,26 @@ class MainActivity : ComponentActivity() {
 
         // Skips itself when no widget is placed.
         WidgetSyncWorker.schedulePeriodicSync(applicationContext)
+    }
+
+    /** A tap on a change notification while the activity is already running. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationTap(intent)
+    }
+
+    /**
+     * Asks the app to show the change history when [intent] came from a change notification. The
+     * request waits in the app store until the logged-in graph exists to act on it, so a cold start
+     * that first restores the session still ends up on the history.
+     */
+    private fun handleNotificationTap(intent: Intent?) {
+        if (!NotificationTapIntent.opensChangeHistory(intent)) return
+        Napier.d("Opened from a change notification", tag = TAG)
+        appStore.dispatch(AppIntent.ChangeHistoryRequested)
+        // Consumed: the same intent object comes back on a recreation and must not ask again.
+        intent?.removeExtra(NotificationTapIntent.EXTRA_OPEN)
     }
 
     /**
