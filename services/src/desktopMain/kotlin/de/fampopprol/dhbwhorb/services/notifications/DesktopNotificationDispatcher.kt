@@ -13,16 +13,29 @@ import java.awt.Toolkit
 
 /**
  * Desktop (JVM) implementation of [NotificationDispatcher] using AWT SystemTray.
+ *
+ * A tray balloon has no payload, so what a click opens is remembered here: AWT reports a click on
+ * the last message shown (and a double click on the icon) as one action event, and
+ * [lastMessageOpensChangeHistory] says whether that message was a timetable change. A reminder
+ * clears it, so clicking one does not open the history. `main.kt` sets
+ * [onChangeNotificationClicked].
  */
-class DesktopNotificationDispatcher : NotificationDispatcher {
+class DesktopNotificationDispatcher internal constructor(
+    private var showBalloon: ((title: String, message: String) -> Unit)?,
+) : NotificationDispatcher {
 
     companion object {
         private const val TAG = "NotificationDispatcher"
     }
 
-    private var trayIcon: TrayIcon? = null
+    /** Called on the AWT event thread when the user clicks a change notification. */
+    @Volatile
+    var onChangeNotificationClicked: (() -> Unit)? = null
 
-    init {
+    @Volatile
+    private var lastMessageOpensChangeHistory = false
+
+    constructor() : this(showBalloon = null) {
         Napier.d("NotificationDispatcher (desktop) instance created", tag = TAG)
         setupSystemTray()
     }
@@ -42,19 +55,27 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
 
             // Create a simple tray icon (use a default icon for now)
             val image = Toolkit.getDefaultToolkit().createImage(ByteArray(0))
-            trayIcon = TrayIcon(image, "Horb Studenten App").apply {
+            val icon = TrayIcon(image, "Horb Studenten App").apply {
                 isImageAutoSize = true
+                addActionListener { onTrayAction() }
             }
+            showBalloon = { title, message -> icon.displayMessage(title, message, TrayIcon.MessageType.INFO) }
 
             // Only add if not already added
             if (tray.trayIcons.isEmpty()) {
-                tray.add(trayIcon)
+                tray.add(icon)
             }
 
             Napier.d("System tray initialized (desktop)", tag = TAG)
         } catch (e: Exception) {
             Napier.e("Failed to setup system tray: ${e.message}", tag = TAG)
         }
+    }
+
+    internal fun onTrayAction() {
+        if (!lastMessageOpensChangeHistory) return
+        Napier.d("Change notification clicked (desktop)", tag = TAG)
+        onChangeNotificationClicked?.invoke()
     }
 
     /**
@@ -78,16 +99,22 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
     /**
      * Show a notification using system tray.
      */
-    override suspend fun showNotification(title: String, message: String, notificationKey: String) {
+    override suspend fun showNotification(
+        title: String,
+        message: String,
+        notificationKey: String,
+        opensChangeHistory: Boolean,
+    ) {
         Napier.d("showNotification (desktop) requested: notificationKey=$notificationKey, title='$title', message='$message'", tag = TAG)
-        val icon = trayIcon
-        if (icon == null) {
+        val balloon = showBalloon
+        if (balloon == null) {
             Napier.w("Cannot show notification: system tray not available", tag = TAG)
             return
         }
 
         try {
-            icon.displayMessage(title, message, TrayIcon.MessageType.INFO)
+            lastMessageOpensChangeHistory = opensChangeHistory
+            balloon(title, message)
             Napier.d("Notification shown for lecture $notificationKey (desktop)", tag = TAG)
         } catch (e: Exception) {
             Napier.e("Failed to show notification: ${e.message}", tag = TAG)
@@ -99,14 +126,15 @@ class DesktopNotificationDispatcher : NotificationDispatcher {
      */
     override suspend fun showSummaryNotification(title: String, message: String, changeCount: Int) {
         Napier.d("showSummaryNotification (desktop) requested: count=$changeCount, title='$title', message='$message'", tag = TAG)
-        val icon = trayIcon
-        if (icon == null) {
+        val balloon = showBalloon
+        if (balloon == null) {
             Napier.w("Cannot show notification: system tray not available", tag = TAG)
             return
         }
 
         try {
-            icon.displayMessage(title, "$message ($changeCount changes)", TrayIcon.MessageType.INFO)
+            lastMessageOpensChangeHistory = true
+            balloon(title, "$message ($changeCount changes)")
             Napier.d("Summary notification shown for $changeCount changes (desktop)", tag = TAG)
         } catch (e: Exception) {
             Napier.e("Failed to show summary notification: ${e.message}", tag = TAG)

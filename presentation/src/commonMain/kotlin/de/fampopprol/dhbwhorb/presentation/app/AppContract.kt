@@ -19,13 +19,19 @@ package de.fampopprol.dhbwhorb.presentation.app
  * [reLoginRequired] is why the login screen is showing when that is not obvious: Dualis rejected
  * the stored password often enough that the app stopped logging in by itself, and waits for the
  * user to type it again.
+ *
+ * [changeHistoryRequested] is a tap on a change notification that the UI has not acted on yet.
+ * State rather than an effect on purpose: the tap can arrive while the session is still being
+ * restored or the login screen is up, and it has to wait there until the timetable exists to open
+ * the history from. The UI clears it with [AppIntent.ChangeHistoryShown].
  */
 data class AppState(
     val isLoggedIn: Boolean = false,
     val isRestoring: Boolean = true,
     val userFullName: String? = null,
     val isDemo: Boolean = false,
-    val reLoginRequired: Boolean = false
+    val reLoginRequired: Boolean = false,
+    val changeHistoryRequested: Boolean = false
 )
 
 sealed interface AppIntent {
@@ -39,6 +45,12 @@ sealed interface AppIntent {
      * itself on creation; a background check can close the guard while the app is open.
      */
     data object WatchAutoLogin : AppIntent
+
+    /** The user tapped a timetable-change notification: show the change history. */
+    data object ChangeHistoryRequested : AppIntent
+
+    /** The UI has opened the history for the pending request. */
+    data object ChangeHistoryShown : AppIntent
 }
 
 sealed interface AppMsg {
@@ -54,6 +66,9 @@ sealed interface AppMsg {
      * the root keeps restoring instead of showing the login screen.
      */
     data object CredentialsLocked : AppMsg
+
+    data object ChangeHistoryRequested : AppMsg
+    data object ChangeHistoryShown : AppMsg
 }
 
 sealed interface AppEffect {

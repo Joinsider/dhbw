@@ -37,8 +37,16 @@ interface NotificationDispatcher {
      *   each other, which is why it comes from [LectureChange.notificationKey] rather than from a
      *   database id — a lecture that does not exist yet has no id, and every one of them used to
      *   land under `lecture_0`.
+     * @param opensChangeHistory whether tapping the notification opens the change history. True
+     *   for a timetable change, false for everything else — on Android the lecture reminders come
+     *   through here too, and a reminder has nothing in the history to show.
      */
-    suspend fun showNotification(title: String, message: String, notificationKey: String)
+    suspend fun showNotification(
+        title: String,
+        message: String,
+        notificationKey: String,
+        opensChangeHistory: Boolean = false,
+    )
 
     /**
      * Remove the notifications this app has already delivered.
@@ -55,7 +63,8 @@ interface NotificationDispatcher {
     }
 
     /**
-     * Show a notification for multiple lecture changes (summary).
+     * Show a notification for multiple lecture changes (summary). Tapping it always opens the
+     * change history, which is where the changes it counts are listed.
      * @param title Notification title
      * @param message Notification message body
      * @param changeCount Number of changes detected

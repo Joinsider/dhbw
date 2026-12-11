@@ -43,6 +43,8 @@ import de.fampopprol.dhbwhorb.resources.september_short
 import de.fampopprol.dhbwhorb.resources.this_week
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableIntent
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesIntent
+import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesStore
 import de.fampopprol.dhbwhorb.ui.error.toUserMessage
 import de.fampopprol.dhbwhorb.ui.navigation.BottomNavItem
 import de.fampopprol.dhbwhorb.ui.store.collectState
@@ -69,10 +71,15 @@ fun TimetablePage(
     /** Week offset from a deep link; null opens the current week. */
     initialWeek: Int? = null,
     onNavigate: (BottomNavItem) -> Unit = {},
+    onShowChanges: () -> Unit = {},
     modifier: Modifier = Modifier,
-    store: TimetableStore = koinInject()
+    store: TimetableStore = koinInject(),
+    changesStore: TimetableChangesStore = koinInject()
 ) {
     val uiState by store.collectState()
+    val changesState by changesStore.collectState()
+    // Deduplicated in the store; this keeps the badge current from the first frame on.
+    LaunchedEffect(changesStore) { changesStore.dispatch(TimetableChangesIntent.Watch) }
     val hapticFeedback = LocalHapticFeedback.current
 
     // The pager fakes an infinite range around the current week.
@@ -114,7 +121,9 @@ fun TimetablePage(
                     store.dispatch(TimetableIntent.Refresh(pagerState.currentPage - initialPage))
                 },
                 initialPage = initialPage,
-                pagerState = pagerState
+                pagerState = pagerState,
+                onShowChanges = onShowChanges,
+                unseenChanges = changesState.unseenCount
             )
 
             Box(modifier = Modifier.fillMaxSize()) {
@@ -175,7 +184,9 @@ private fun WeekLabelDisplay(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     initialPage: Int,
-    pagerState: androidx.compose.foundation.pager.PagerState
+    pagerState: androidx.compose.foundation.pager.PagerState,
+    onShowChanges: () -> Unit,
+    unseenChanges: Int
 ) {
     // The dates come from the store, which got them from the same calendar arithmetic the
     // repository uses. The label is a pure function of them.
@@ -205,6 +216,8 @@ private fun WeekLabelDisplay(
         },
         onRefresh = onRefresh,
         isRefreshing = isRefreshing,
+        onShowChanges = onShowChanges,
+        unseenChanges = unseenChanges,
         modifier = Modifier.padding(8.dp)
     )
 }

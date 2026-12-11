@@ -11,6 +11,7 @@ import de.fampopprol.dhbwhorb.core.error.Outcome
 import de.fampopprol.dhbwhorb.data.storage.preferences.NotificationPreferencesInteractor
 import de.fampopprol.dhbwhorb.domain.model.LectureCheck
 import de.fampopprol.dhbwhorb.domain.model.LectureCheckOutcome
+import de.fampopprol.dhbwhorb.domain.repository.TimetableChangeRepository
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminderPlanner
 import de.fampopprol.dhbwhorb.services.widget.WidgetRefresher
 import io.github.aakira.napier.Napier
@@ -24,6 +25,8 @@ import kotlin.time.Clock
  *
  * @param reminders replanned on every run — the timetable it plans from may have moved since the
  *   last one, whether this run finds a change or not.
+ * @param changeHistory where every change the user is notified about is kept, so the app can show
+ *   it after the notification is gone. Reminders are not changes and are never written there.
  * @param widgetRefresher optional on purpose — a platform without widgets binds nothing, and a
  *   widget that does not refresh must never fail the run.
  * @param clock the time a run is recorded at, as epoch millis; injectable for tests.
@@ -33,6 +36,7 @@ class NotificationManager(
     private val dispatcher: NotificationDispatcher,
     private val preferences: NotificationPreferencesInteractor,
     private val reminders: LectureReminderPlanner,
+    private val changeHistory: TimetableChangeRepository,
     private val widgetRefresher: WidgetRefresher? = null,
     private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
@@ -72,6 +76,7 @@ class NotificationManager(
         val outcome: Outcome<Unit> = when (val result = monitor.checkForChanges()) {
             is MonitorResult.Changes -> {
                 notify(result.changes)
+                remember(result.changes)
                 // The timetable in the shared database moved, and the widget reads that database.
                 widgetRefresher?.requestRefresh()
                 Outcome.Ok(Unit)
@@ -104,6 +109,19 @@ class NotificationManager(
     }
 
     /**
+     * Keeps [changes] for the change history. A failed write is logged and nothing more: the
+     * notification has gone out and the timetable is saved, and failing the run over the history
+     * would only make the scheduler retry a check that already succeeded.
+     */
+    private suspend fun remember(changes: List<LectureChange>) {
+        val detectedAt = clock()
+        val recorded = changeHistory.record(changes.map { it.toTimetableChange(detectedAt) })
+        if (recorded is Outcome.Err) {
+            Napier.w("Changes notified but not kept in the history: ${recorded.error}", tag = TAG)
+        }
+    }
+
+    /**
      * One change is worth spelling out; several are not — six notifications for one timetable
      * update is how an app gets its notifications switched off.
      */
@@ -112,7 +130,7 @@ class NotificationManager(
             val change = changes.first()
             val (title, message) = LectureNotificationTexts.single(change)
             Napier.d("Notifying: $title", tag = TAG)
-            dispatcher.showNotification(title, message, change.notificationKey)
+            dispatcher.showNotification(title, message, change.notificationKey, opensChangeHistory = true)
         } else {
             val (title, message) = LectureNotificationTexts.summary(changes)
             Napier.d("Notifying about ${changes.size} changes: $message", tag = TAG)

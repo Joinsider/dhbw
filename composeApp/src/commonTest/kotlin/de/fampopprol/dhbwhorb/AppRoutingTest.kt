@@ -6,14 +6,19 @@
 
 package de.fampopprol.dhbwhorb
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
+import de.fampopprol.dhbwhorb.presentation.app.AppIntent
+import de.fampopprol.dhbwhorb.presentation.app.AppStore
 import de.fampopprol.dhbwhorb.testutil.WithTestKoin
 import de.fampopprol.dhbwhorb.ui.navigation.BottomNavItem
 import de.fampopprol.dhbwhorb.ui.navigation.navItemTestTag
+import org.koin.compose.koinInject
 import kotlin.test.Test
+import kotlin.test.assertFalse
 
 /**
  * The one routing decision that is not navigation: login screen or app.
@@ -42,5 +47,35 @@ class AppRoutingTest {
 
         onNodeWithTag(navItemTestTag(BottomNavItem.TIMETABLE)).assertIsDisplayed()
         onNodeWithTag("loginForm").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTappedChangeNotification_opensTheChangeHistory() = runComposeUiTest {
+        lateinit var appStore: AppStore
+        setContent { WithTestKoin(authenticated = true) { appStore = koinInject(); App() } }
+        waitForIdle()
+
+        appStore.dispatch(AppIntent.ChangeHistoryRequested)
+        waitForIdle()
+
+        onNodeWithTag("timetableChangesBack").assertIsDisplayed()
+        assertFalse(appStore.state.value.changeHistoryRequested, "the request is consumed once shown")
+    }
+
+    @Test
+    fun aTapThatStartedTheApp_opensTheHistoryOnceTheSessionIsRestored() = runComposeUiTest {
+        // Android dispatches the tap from onCreate, before the first frame and before the restore.
+        lateinit var appStore: AppStore
+        setContent {
+            WithTestKoin(authenticated = true) {
+                appStore = koinInject()
+                remember { appStore.dispatch(AppIntent.ChangeHistoryRequested) }
+                App()
+            }
+        }
+        waitForIdle()
+
+        onNodeWithTag("timetableChangesBack").assertIsDisplayed()
+        assertFalse(appStore.state.value.changeHistoryRequested)
     }
 }

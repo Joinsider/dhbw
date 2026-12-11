@@ -216,4 +216,34 @@
     <string name="mensa_card_error_not_supported">This card is not a supported Mensa card.</string>
     <string name="mensa_card_error_tag_lost">Card moved away too quickly. Please hold it steady and try again.</string>
     <string name="mensa_card_error_read_failed">Could not read card (%1$s).</string>
+
+    <!-- Timetable change history -->
+    <string name="changes_title">Timetable changes</string>
+    <string name="changes_open">Show timetable changes</string>
+    <string name="changes_unseen">%1$d new</string>
+    <string name="changes_new_badge">New</string>
+    <string name="changes_today">Today</string>
+    <string name="changes_yesterday">Yesterday</string>
+    <string name="changes_date">%1$s, %2$s/%3$s</string>
+    <string name="changes_count">%1$d changes</string>
+    <string name="changes_count_one">1 change</string>
+    <string name="changes_empty_title">No changes yet</string>
+    <string name="changes_empty_text">When a lecture is moved or cancelled, or gets a new room or lecturer, you will find it here as soon as the app has notified you about it.</string>
+    <string name="changes_clear">Clear history</string>
+    <string name="changes_clear_title">Clear history?</string>
+    <string name="changes_clear_text">All recorded changes will be removed. Your timetable stays as it is.</string>
+    <string name="changes_clear_confirm">Clear</string>
+    <string name="changes_kind_moved">Moved</string>
+    <string name="changes_kind_room">Room change</string>
+    <string name="changes_kind_lecturer">Lecturer change</string>
+    <string name="changes_kind_became_exam">Now an exam</string>
+    <string name="changes_kind_no_longer_exam">No longer an exam</string>
+    <string name="changes_kind_cancelled">Cancelled</string>
+    <string name="changes_kind_added">New in timetable</string>
+    <string name="changes_no_lecturer">No lecturer</string>
+    <string name="changes_no_room">No room</string>
+    <string name="changes_unknown">unknown</string>
+    <string name="changes_became_exam_text">The lecture is now an exam.</string>
+    <string name="changes_no_longer_exam_text">An ordinary lecture again.</string>
+    <string name="changes_past">Over</string>
 </resources>

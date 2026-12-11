@@ -171,5 +171,12 @@ class NavigationTest {
             waitForIdle()
             assertTrue(current == item, "Expected $item, got $current")
         }
+
+        runOnUiThread { navController.navigate(Route.TimetableChanges) { launchSingleTop = true } }
+        waitForIdle()
+        assertTrue(
+            current == BottomNavItem.TIMETABLE,
+            "Change history sits under the timetable tab, got $current"
+        )
     }
 }

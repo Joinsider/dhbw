@@ -278,4 +278,69 @@ class AppStoreTest {
         assertTrue(blocked.reLoginRequired)
         assertFalse(restored.reLoginRequired)
     }
+
+    @Test
+    fun aTappedChangeNotification_isHeldUntilTheScreenShowsTheHistory() {
+        // Synchronous on purpose: Android dispatches it from onCreate and the UI reads it on the
+        // same frame, so it must not wait for a coroutine.
+        val store = store(FakeSessionRepository(session = null), scope = TestScopes.immediate())
+
+        store.dispatch(AppIntent.ChangeHistoryRequested)
+        assertTrue(store.state.value.changeHistoryRequested)
+
+        store.dispatch(AppIntent.ChangeHistoryShown)
+        assertFalse(store.state.value.changeHistoryRequested)
+        store.close()
+    }
+
+    @Test
+    fun aTapDuringRestore_survivesTheRestore() = runTest {
+        // A cold start from the notification: the tap arrives before the session is read.
+        val store = store(FakeSessionRepository(session = Session("Max Mustermann")))
+
+        store.dispatch(AppIntent.ChangeHistoryRequested)
+        store.dispatch(AppIntent.Started)
+
+        assertTrue(store.state.value.isLoggedIn)
+        assertTrue(store.state.value.changeHistoryRequested)
+        store.close()
+    }
+
+    @Test
+    fun aTapWhileTheLoginIsNeeded_waitsForTheLogin() {
+        val requested = reduceApp(AppState(), AppMsg.ChangeHistoryRequested)
+
+        val noSession = reduceApp(requested, AppMsg.NoSession)
+        val blocked = reduceApp(requested, AppMsg.AutoLoginBlocked)
+        val loggedInAgain = reduceApp(blocked, AppMsg.SessionRestored("Max", isDemo = false))
+
+        assertTrue(noSession.changeHistoryRequested)
+        assertTrue(blocked.changeHistoryRequested)
+        assertTrue(loggedInAgain.changeHistoryRequested)
+    }
+
+    @Test
+    fun loggingOut_dropsAPendingTap() {
+        // Whoever logs in next did not tap anything.
+        val requested = reduceApp(AppState(isLoggedIn = true), AppMsg.ChangeHistoryRequested)
+
+        assertFalse(reduceApp(requested, AppMsg.LoggedOut).changeHistoryRequested)
+    }
+
+    @Test
+    fun loggedInIntent_restoresSessionIntoState() = runTest {
+        val sessions = FakeSessionRepository(session = null)
+        val store = store(sessions)
+        store.dispatch(AppIntent.Started)
+        assertFalse(store.state.value.isLoggedIn)
+
+        sessions.session = Session(userFullName = "Erika Musterfrau")
+        store.dispatch(AppIntent.LoggedIn)
+
+        val state = store.state.value
+        assertTrue(state.isLoggedIn)
+        assertFalse(state.isRestoring)
+        assertEquals("Erika Musterfrau", state.userFullName)
+        store.close()
+    }
 }

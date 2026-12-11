@@ -16,6 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -34,7 +37,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import de.fampopprol.dhbwhorb.resources.Res
+import de.fampopprol.dhbwhorb.resources.changes_open
+import de.fampopprol.dhbwhorb.resources.changes_unseen
 import de.fampopprol.dhbwhorb.util.isMobilePlatform
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -46,6 +55,8 @@ fun WeekNavigationBar(
     onWeekLabelClick: () -> Unit = {},
     onRefresh: (() -> Unit)? = null,
     isRefreshing: Boolean = false,
+    onShowChanges: (() -> Unit)? = null,
+    unseenChanges: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val hapticFeedback = LocalHapticFeedback.current
@@ -75,7 +86,43 @@ fun WeekNavigationBar(
             hapticFeedback = hapticFeedback,
             onNextWeek = onNextWeek
         )
+        ChangesButton(onShowChanges = onShowChanges, unseenChanges = unseenChanges)
         RefreshButton(isRefreshing = isRefreshing, onRefresh = onRefresh)
+    }
+}
+
+/**
+ * Opens the change history. Not disabled while refreshing: it shows what is stored, and a refresh
+ * cannot make that wrong. The badge counts the changes found since the history was last opened.
+ */
+@Composable
+private fun ChangesButton(onShowChanges: (() -> Unit)?, unseenChanges: Int) {
+    if (onShowChanges == null) return
+    val description = stringResource(Res.string.changes_open)
+    val badgeText = if (unseenChanges > 0) stringResource(Res.string.changes_unseen, unseenChanges) else null
+
+    IconButton(
+        onClick = onShowChanges,
+        modifier = Modifier
+            .padding(end = 8.dp)
+            .testTag("timetableChangesButton")
+            .semantics { contentDescription = listOfNotNull(description, badgeText).joinToString(", ") }
+    ) {
+        BadgedBox(
+            badge = {
+                if (unseenChanges > 0) {
+                    Badge(modifier = Modifier.testTag("timetableChangesBadge")) {
+                        Text(if (unseenChanges > 99) "99+" else unseenChanges.toString())
+                    }
+                }
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
     }
 }
 
