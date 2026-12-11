@@ -82,13 +82,18 @@ class LectureChangeHistoryTest {
     @Test
     fun aCancellation_andANewLecture_keepTheirSlotAndRoom() {
         val cancelled = LectureChange.Cancellation(7, "MATHE", lecture).toTimetableChange(detectedAt)
+        val cancelledWithoutRoom = LectureChange.Cancellation(8, "MATHE", lecture.copy(location = " ")).toTimetableChange(detectedAt)
+        val addedWithRoom = LectureChange.NewLecture(0, "MATHE", lecture).toTimetableChange(detectedAt)
         val added = LectureChange.NewLecture(0, "MATHE", lecture.copy(location = " ")).toTimetableChange(detectedAt)
 
         assertEquals(TimetableChangeKind.CANCELLED, cancelled.kind)
         assertEquals(monday10, cancelled.startTime)
         assertEquals(monday12, cancelled.endTime)
         assertEquals("HOR-100", cancelled.location)
+        assertEquals(null, cancelledWithoutRoom.location, "a blank room is stored as no room")
 
+        assertEquals(TimetableChangeKind.ADDED, addedWithRoom.kind)
+        assertEquals("HOR-100", addedWithRoom.location)
         assertEquals(TimetableChangeKind.ADDED, added.kind)
         assertEquals(null, added.location, "a blank room is stored as no room")
     }

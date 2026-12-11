@@ -66,6 +66,7 @@ class TimetableChangesStoreTest {
         store.dispatch(TimetableChangesIntent.Watch)
         assertTrue(store.state.value.hasLoaded)
         assertEquals(1, store.state.value.unseenCount)
+        assertTrue(store.state.value.isNew(store.state.value.changes.single()), "unseen changes are new even before Opened")
 
         repository.record(listOf(change(0, kind = TimetableChangeKind.MOVED)))
 
@@ -153,5 +154,21 @@ class TimetableChangesStoreTest {
 
         assertEquals(listOf(LocalDate(2026, 3, 4), LocalDate(2026, 3, 3)), days.map { it.date })
         assertEquals(listOf(1L, 2L), days.first().changes.map { it.id })
+        assertEquals(state.groupByDay(TimeZone.currentSystemDefault()), state.days)
+    }
+
+    @Test
+    fun aFailingMarkSeen_doesNotBreakHighlightOnOpenOrClose() = runTest {
+        val repository = FakeTimetableChangeRepository(listOf(change(1)))
+        val store = store(repository)
+        store.dispatch(TimetableChangesIntent.Watch)
+        repository.failWith = AppError.Storage("disk full")
+
+        store.dispatch(TimetableChangesIntent.Opened)
+        assertEquals(setOf(1L), store.state.value.highlightedIds)
+
+        store.dispatch(TimetableChangesIntent.Closed)
+        assertTrue(store.state.value.highlightedIds.isEmpty())
+        store.close()
     }
 }

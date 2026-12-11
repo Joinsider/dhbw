@@ -37,6 +37,7 @@ class RoutesTest {
     @Test
     fun aRoutesArgumentsDoNotChangeWhichTabItBelongsTo() {
         assertEquals(BottomNavItem.TIMETABLE, Route.Timetable(week = -12).toNavItem())
+        assertEquals(BottomNavItem.TIMETABLE, Route.TimetableChanges.toNavItem())
         assertEquals(BottomNavItem.GRADES, Route.Grades.toNavItem())
     }
 }

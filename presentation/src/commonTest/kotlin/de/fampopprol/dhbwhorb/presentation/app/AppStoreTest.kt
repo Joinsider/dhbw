@@ -326,4 +326,21 @@ class AppStoreTest {
 
         assertFalse(reduceApp(requested, AppMsg.LoggedOut).changeHistoryRequested)
     }
+
+    @Test
+    fun loggedInIntent_restoresSessionIntoState() = runTest {
+        val sessions = FakeSessionRepository(session = null)
+        val store = store(sessions)
+        store.dispatch(AppIntent.Started)
+        assertFalse(store.state.value.isLoggedIn)
+
+        sessions.session = Session(userFullName = "Erika Musterfrau")
+        store.dispatch(AppIntent.LoggedIn)
+
+        val state = store.state.value
+        assertTrue(state.isLoggedIn)
+        assertFalse(state.isRestoring)
+        assertEquals("Erika Musterfrau", state.userFullName)
+        store.close()
+    }
 }

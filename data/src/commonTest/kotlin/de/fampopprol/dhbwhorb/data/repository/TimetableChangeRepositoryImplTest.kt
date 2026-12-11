@@ -123,11 +123,26 @@ class TimetableChangeRepositoryImplTest {
     fun aFailingDatabase_isAStorageError() = runTest {
         val broken = object : InMemoryTimetableChangeDao() {
             override suspend fun insertAll(changes: List<TimetableChangeEntity>) = throw IllegalStateException("disk full")
+            override suspend fun markAllSeen() = throw IllegalStateException("disk full")
+            override suspend fun deleteAll() = throw IllegalStateException("disk full")
+        }
+        val repo = TimetableChangeRepositoryImpl(broken, clock = { now })
+
+        assertIs<AppError.Storage>(assertIs<Outcome.Err>(repo.record(listOf(lecturerChange()))).error)
+        assertIs<AppError.Storage>(assertIs<Outcome.Err>(repo.markAllSeen()).error)
+        assertIs<AppError.Storage>(assertIs<Outcome.Err>(repo.clear()).error)
+    }
+
+    @Test
+    fun recordingAnEmptyList_isOkAndDoesNotTouchTheDatabase() = runTest {
+        val strict = object : InMemoryTimetableChangeDao() {
+            override suspend fun insertAll(changes: List<TimetableChangeEntity>) = error("must not write")
         }
 
-        val outcome = TimetableChangeRepositoryImpl(broken, clock = { now }).record(listOf(lecturerChange()))
+        val outcome = TimetableChangeRepositoryImpl(strict, clock = { now }).record(emptyList())
 
-        assertIs<AppError.Storage>(assertIs<Outcome.Err>(outcome).error)
+        assertIs<Outcome.Ok<Unit>>(outcome)
+        assertTrue(strict.rows.isEmpty())
     }
 
     private fun entity(detectedAt: Long, kind: String = TimetableChangeKind.CANCELLED.name) = TimetableChangeEntity(

@@ -17,9 +17,12 @@ import kotlin.test.Test
 class NotificationDispatcherTest {
 
     private class MinimalDispatcher : NotificationDispatcher {
+        var lastOpensChangeHistory: Boolean? = null
         override suspend fun requestPermission() = true
         override suspend fun hasPermission() = true
-        override suspend fun showNotification(title: String, message: String, notificationKey: String, opensChangeHistory: Boolean) = Unit
+        override suspend fun showNotification(title: String, message: String, notificationKey: String, opensChangeHistory: Boolean) {
+            lastOpensChangeHistory = opensChangeHistory
+        }
         override suspend fun showSummaryNotification(title: String, message: String, changeCount: Int) = Unit
     }
 
@@ -27,5 +30,14 @@ class NotificationDispatcherTest {
     fun cancelAllDelivered_defaultImplementation_doesNothing() = runTest {
         val dispatcher = MinimalDispatcher()
         dispatcher.cancelAllDelivered()
+    }
+
+    @Test
+    fun showNotification_defaultsOpensChangeHistoryToFalse() = runTest {
+        val dispatcher = MinimalDispatcher()
+
+        dispatcher.showNotification("Reminder", "Starting soon", "lecture_1")
+
+        kotlin.test.assertEquals(false, dispatcher.lastOpensChangeHistory)
     }
 }
