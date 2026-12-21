@@ -359,6 +359,29 @@ session, and `AppStore` watches `autoLoginBlocked` so a running app switches to 
 (`AppState.reLoginRequired` says why). If a *different* account logs in there, the cache is wiped
 first, as on logout.
 
+### Maintenance mode
+`MaintenanceMonitor` (`data/…/status/`) is the `ServiceStatusRepository`: it combines the published
+flag `status/maintenance.json` (fetched from raw.githubusercontent.com, 30 min TTL, kept in
+`PlatformSettings`, so it can be switched off in Settings) with what Dualis answers: a 503
+(`httpStatusToAppError`) or a maintenance page (`MaintenancePageDetector`, asked only about a
+page that is *not* the expected one). Both become `AppError.Maintenance`. `DualisApiClient`,
+`DualisPageGateway` and `AuthenticationService` report detections and recoveries to the same
+instance. Format and test hooks: `documentation/maintenance-status.md`.
+
+Three rules hang off it:
+* **A rejected automatic login during maintenance is not counted.** `ReAuthenticator` returns
+  `Maintenance` instead of calling `AutoLoginGuard.recordRejection()`. Dualis' welcome page carries
+  the login form (`LOGINCHECK`), so a maintenance page used to read as a wrong password.
+* **The detector must not match the advance announcement** on the welcome page ("Geplante
+  Wartungspause", "Scheduled maintenance"), or a wrong password would read as maintenance for the
+  week before. `MaintenancePageDetectorTest` holds that page.
+* **The background check skips Dualis** while the status is `Maintenance` and records
+  `LectureCheckOutcome.MAINTENANCE`; reminders still replan. Foreground requests are not blocked,
+  so a Dualis that is back early is noticed.
+
+`AppState.serviceStatus` carries it to the banner (Compose `MaintenanceBanner`, SwiftUI
+`MaintenanceBanner`), on the login screen and in the app; it survives logout.
+
 ### Expect/Actual
 Used for `getDatabaseBuilder()`, `getPlatform(): PlatformType`, and the two DI entry points
 `dataPlatformModule()` / `servicesPlatformModule()`. Not for anything that needs a constructor
@@ -592,6 +615,8 @@ cd iosApp && xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration 
 | `…/data/repository/TimetableRepositoryImpl.kt` | Cache-first strategy (3-day threshold), single-flight per week |
 | `…/data/dualis/remote/services/DualisPageGateway.kt` | Authenticated page fetch with one re-auth retry |
 | `…/data/dualis/remote/session/ReAuthenticator.kt` | Single-flight re-login |
+| `…/data/status/MaintenanceMonitor.kt` | Maintenance status: published flag plus Dualis' own answers |
+| `status/maintenance.json` | The published maintenance flag; edit and push to `main` to announce a window |
 | `…/core/error/Outcome.kt`, `…/core/error/AppError.kt` | The error channel |
 | `…/data/storage/credentials/CredentialsInstallGuard.kt` | Drops credentials that outlived the installation that stored them |
 | `services/…/notifications/LectureChangeMonitor.kt` | What changed in the timetable: two speeds, and the pairing that recognises a move |

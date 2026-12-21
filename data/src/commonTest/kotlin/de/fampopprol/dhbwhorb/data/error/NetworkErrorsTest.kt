@@ -45,6 +45,12 @@ class NetworkErrorsTest {
     }
 
     @Test
+    fun httpStatusToAppError_mapsServiceUnavailableToMaintenance() {
+        // Dualis answers 503 while it is switched off over the holidays.
+        assertEquals(AppError.Maintenance, httpStatusToAppError(503))
+    }
+
+    @Test
     fun httpStatusToAppError_keepsAnyOtherCodeAsIs() {
         assertEquals(AppError.Http(500), httpStatusToAppError(500))
         assertEquals(AppError.Http(200), httpStatusToAppError(200))

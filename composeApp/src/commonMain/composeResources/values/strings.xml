@@ -71,6 +71,15 @@
     <string name="error_unreadable_response">Dualis answered with something the app could not read. It may have changed.</string>
     <string name="error_storage">Local data could not be read or written.</string>
     <string name="error_unsupported_in_demo">This is not available in demo mode.</string>
+    <string name="error_maintenance">Dualis is currently under maintenance. Please try again later.</string>
+    <string name="maintenance_title">Dualis is under maintenance</string>
+    <string name="maintenance_body_until">Expected until %1$s. You are seeing the last saved data.</string>
+    <string name="maintenance_body">Dualis cannot be reached right now. You are seeing the last saved data.</string>
+    <string name="maintenance_announced_title">Scheduled Dualis maintenance</string>
+    <string name="maintenance_announced_body_range">Dualis will be unavailable from %1$s until %2$s.</string>
+    <string name="maintenance_announced_body_from">Dualis will be unavailable from %1$s.</string>
+    <string name="settings_maintenance_check_title">Maintenance notices</string>
+    <string name="settings_maintenance_check_subtitle">Fetches a small status file from the app project on GitHub to announce planned Dualis maintenance. No personal data is sent.</string>
 
     <!-- Timetable -->
     <string name="lecturers">Lecturers</string>

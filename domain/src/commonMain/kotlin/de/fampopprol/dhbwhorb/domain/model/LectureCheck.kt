@@ -24,6 +24,12 @@ enum class LectureCheckOutcome {
     /** The check could not reach Dualis. Retried on the next run like any failure. */
     OFFLINE,
 
+    /**
+     * Dualis was in maintenance, so the run did not ask it. Not a failure the user has to act on,
+     * and shown as such: "Dualis in Wartung" rather than "fehlgeschlagen".
+     */
+    MAINTENANCE,
+
     /** The check failed for any other reason, for example a changed page or an expired login. */
     FAILED,
 }

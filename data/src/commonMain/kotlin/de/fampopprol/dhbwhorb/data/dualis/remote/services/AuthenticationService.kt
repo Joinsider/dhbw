@@ -11,9 +11,11 @@ import de.fampopprol.dhbwhorb.core.error.Outcome
 import de.fampopprol.dhbwhorb.data.dualis.remote.models.AuthData
 import de.fampopprol.dhbwhorb.data.dualis.remote.parser.AuthParser
 import de.fampopprol.dhbwhorb.data.dualis.remote.parser.HtmlParser
+import de.fampopprol.dhbwhorb.data.dualis.remote.parser.MaintenancePageDetector
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.SessionManager
 import de.fampopprol.dhbwhorb.data.error.httpStatusToAppError
 import de.fampopprol.dhbwhorb.data.error.toAppError
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import de.fampopprol.dhbwhorb.domain.model.Session
 import de.fampopprol.dhbwhorb.net.ClearableCookiesStorage
 import io.github.aakira.napier.Napier
@@ -42,7 +44,9 @@ open class AuthenticationService(
     private val client: HttpClient,
     private val cookiesStorage: ClearableCookiesStorage? = null,
     private val authParser: AuthParser = AuthParser(),
-    private val htmlParser: HtmlParser = HtmlParser()
+    private val htmlParser: HtmlParser = HtmlParser(),
+    /** Told when Dualis answers a login with maintenance, and when a login gets through. */
+    private val maintenance: MaintenanceMonitor? = null
 ) {
 
     companion object {
@@ -98,13 +102,28 @@ open class AuthenticationService(
 
         if (!response.status.isSuccess()) {
             Napier.e("Login request failed with status: ${response.status}", tag = TAG)
-            return Outcome.Err(httpStatusToAppError(response.status.value))
+            val error = httpStatusToAppError(response.status.value)
+            if (error is AppError.Maintenance) maintenance?.reportDetected()
+            return Outcome.Err(error)
         }
 
         // Dualis answers a rejected login with 200 and the login form again, so the credentials
         // verdict has to be read out of the body.
-        val rejected = responseBody.contains("LOGINCHECK", ignoreCase = true) ||
-            responseBody.contains("Anmeldung fehlgeschlagen", ignoreCase = true)
+        val explicitlyRejected = responseBody.contains("Anmeldung fehlgeschlagen", ignoreCase = true)
+
+        // A maintenance page may carry the login form too, and reading that as a rejection counts
+        // towards AutoLoginGuard: two in a row and every user is sent to the login screen. Only a
+        // response without the redirect a successful login gets, and without the explicit
+        // rejection, is looked at.
+        if (!explicitlyRejected && response.headers["refresh"] == null &&
+            MaintenancePageDetector.looksLikeMaintenance(responseBody)
+        ) {
+            Napier.w("Login answered with a maintenance page", tag = TAG)
+            maintenance?.reportDetected()
+            return Outcome.Err(AppError.Maintenance)
+        }
+
+        val rejected = explicitlyRejected || responseBody.contains("LOGINCHECK", ignoreCase = true)
         if (rejected) {
             Napier.e("Login rejected - invalid credentials", tag = TAG)
             return Outcome.Err(AppError.InvalidCredentials)
@@ -149,6 +168,7 @@ open class AuthenticationService(
         sessionManager.storeAuthData(authData)
         sessionManager.storeCredentials(username, password)
 
+        maintenance?.reportReachable()
         Napier.d("Login completed successfully", tag = TAG)
         return Outcome.Ok(Session(userFullName = userFullName, isDemo = false))
     }
@@ -178,6 +198,12 @@ open class AuthenticationService(
             // Not the main page and not a redirect: with valid credentials this is what a
             // rejected session looks like, so it is reported as such rather than as a parse
             // failure the user cannot act on.
+            MaintenancePageDetector.looksLikeMaintenance(responseBody) -> {
+                Napier.w("Maintenance page after login", tag = TAG)
+                maintenance?.reportDetected()
+                Outcome.Err(AppError.Maintenance)
+            }
+
             else -> {
                 val title = htmlParser.extractTitle(responseBody)
                 Napier.e("Unexpected page after login, title: $title", tag = TAG)

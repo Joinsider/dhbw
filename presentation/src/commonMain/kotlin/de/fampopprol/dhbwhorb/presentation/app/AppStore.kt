@@ -14,8 +14,11 @@ import de.fampopprol.dhbwhorb.presentation.store.BaseStore
 import de.fampopprol.dhbwhorb.presentation.store.EffectScope
 import de.fampopprol.dhbwhorb.presentation.store.SessionScopedStore
 import io.github.aakira.napier.Napier
+import de.fampopprol.dhbwhorb.domain.repository.ServiceStatusRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -44,7 +47,15 @@ class AppStore(
      * How long to wait before asking again while the credential store is locked. Desktop has no
      * unlock notification, so the store polls; iOS re-dispatches [AppIntent.Started] on unlock.
      */
-    private val lockedRetryDelay: Duration = 30.seconds
+    private val lockedRetryDelay: Duration = 30.seconds,
+    /** Where the maintenance banner comes from. Optional so tests without it need no fake. */
+    private val serviceStatusRepository: ServiceStatusRepository? = null,
+    /**
+     * How often the maintenance flag is asked while the app runs; null asks once. The flag keeps
+     * its own time to live, so a refresh inside it costs no request — it only lets an announced
+     * window start and end on screen.
+     */
+    private val serviceStatusRefreshInterval: Duration? = null
 ) : BaseStore<AppState, AppIntent, AppMsg, AppEffect>(
     initialState = AppState(),
     scope = scope
@@ -52,12 +63,14 @@ class AppStore(
 
     init {
         dispatch(AppIntent.WatchAutoLogin)
+        dispatch(AppIntent.WatchServiceStatus)
     }
 
     override fun dedupeKey(intent: AppIntent): Any? = when (intent) {
         AppIntent.LogoutRequested -> "logout"
         AppIntent.Started, AppIntent.LoggedIn -> "session"
         AppIntent.WatchAutoLogin -> "watch-auto-login"
+        AppIntent.WatchServiceStatus -> "watch-service-status"
         // Applied immediately, see below; they never reach a coroutine.
         AppIntent.ChangeHistoryRequested, AppIntent.ChangeHistoryShown -> null
     }
@@ -103,6 +116,19 @@ class AppStore(
                 // screen is up — and whoever logs in next need not be the same person.
                 sessionScopedStores().forEach { it.reset() }
                 emit(AppMsg.AutoLoginBlocked)
+            }
+
+            AppIntent.WatchServiceStatus -> {
+                val repository = serviceStatusRepository ?: return
+                coroutineScope {
+                    launch {
+                        while (true) {
+                            repository.refresh()
+                            delay(serviceStatusRefreshInterval ?: break)
+                        }
+                    }
+                    repository.status.collect { emit(AppMsg.ServiceStatusChanged(it)) }
+                }
             }
 
             // Handled by immediate().
@@ -163,14 +189,15 @@ fun reduceApp(state: AppState, msg: AppMsg): AppState = when (msg) {
         isDemo = false
     )
 
-    AppMsg.LoggedOut -> AppState(isRestoring = false)
+    AppMsg.LoggedOut -> AppState(isRestoring = false, serviceStatus = state.serviceStatus)
 
     // A pending notification tap survives: after the user logs in again, the history still opens.
     // A deliberate logout (above) drops it — whoever logs in next did not tap anything.
     AppMsg.AutoLoginBlocked -> AppState(
         isRestoring = false,
         reLoginRequired = true,
-        changeHistoryRequested = state.changeHistoryRequested
+        changeHistoryRequested = state.changeHistoryRequested,
+        serviceStatus = state.serviceStatus
     )
 
     // The session could not be read, so it is not known yet: stay restoring, change nothing else.
@@ -178,4 +205,5 @@ fun reduceApp(state: AppState, msg: AppMsg): AppState = when (msg) {
 
     AppMsg.ChangeHistoryRequested -> state.copy(changeHistoryRequested = true)
     AppMsg.ChangeHistoryShown -> state.copy(changeHistoryRequested = false)
+    is AppMsg.ServiceStatusChanged -> state.copy(serviceStatus = msg.status)
 }

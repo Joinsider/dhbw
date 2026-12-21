@@ -46,6 +46,11 @@ data class SettingsState(
      * [SettingsIntent.WatchLastLectureCheck].
      */
     val lastLectureCheck: LectureCheck? = null,
+    /**
+     * Whether the app asks the published maintenance flag. On by default; switching it off leaves
+     * only what Dualis itself answers to tell maintenance apart from an outage.
+     */
+    val maintenanceCheckEnabled: Boolean = true,
 ) {
     companion object {
         /** Purple40, the value `ThemePreferences` falls back to. */
@@ -80,6 +85,7 @@ sealed interface SettingsIntent {
     data class NotificationsChanged(val enabled: Boolean) : SettingsIntent
     data class LectureAlertsChanged(val enabled: Boolean) : SettingsIntent
     data class ReminderLeadChanged(val minutes: Int) : SettingsIntent
+    data class MaintenanceCheckChanged(val enabled: Boolean) : SettingsIntent
 
     /** Keeps [SettingsState.lastLectureCheck] up to date for as long as the store lives. */
     data object WatchLastLectureCheck : SettingsIntent
@@ -95,6 +101,7 @@ sealed interface SettingsMsg {
     data class LectureAlertsChanged(val enabled: Boolean) : SettingsMsg
     data class ReminderLeadChanged(val minutes: Int) : SettingsMsg
     data class LastLectureCheckChanged(val check: LectureCheck?) : SettingsMsg
+    data class MaintenanceCheckChanged(val enabled: Boolean) : SettingsMsg
 }
 
 /** Nothing here is one-shot: every setting is state the whole app reads. */

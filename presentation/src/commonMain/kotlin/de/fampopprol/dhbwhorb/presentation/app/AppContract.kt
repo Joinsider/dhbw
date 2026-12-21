@@ -6,6 +6,8 @@
 
 package de.fampopprol.dhbwhorb.presentation.app
 
+import de.fampopprol.dhbwhorb.domain.model.ServiceStatus
+
 /**
  * Who is logged in.
  *
@@ -24,6 +26,10 @@ package de.fampopprol.dhbwhorb.presentation.app
  * State rather than an effect on purpose: the tap can arrive while the session is still being
  * restored or the login screen is up, and it has to wait there until the timetable exists to open
  * the history from. The UI clears it with [AppIntent.ChangeHistoryShown].
+ *
+ * [serviceStatus] is whether Dualis is in maintenance or has a maintenance announced; the root
+ * shows a banner for both, on the login screen as well as in the app. It is not account data and
+ * survives logout.
  */
 data class AppState(
     val isLoggedIn: Boolean = false,
@@ -31,7 +37,8 @@ data class AppState(
     val userFullName: String? = null,
     val isDemo: Boolean = false,
     val reLoginRequired: Boolean = false,
-    val changeHistoryRequested: Boolean = false
+    val changeHistoryRequested: Boolean = false,
+    val serviceStatus: ServiceStatus = ServiceStatus.Available
 )
 
 sealed interface AppIntent {
@@ -45,6 +52,12 @@ sealed interface AppIntent {
      * itself on creation; a background check can close the guard while the app is open.
      */
     data object WatchAutoLogin : AppIntent
+
+    /**
+     * Follow the maintenance status for as long as the store lives, refreshing the flag
+     * periodically. Dispatched by the store itself on creation.
+     */
+    data object WatchServiceStatus : AppIntent
 
     /** The user tapped a timetable-change notification: show the change history. */
     data object ChangeHistoryRequested : AppIntent
@@ -69,6 +82,7 @@ sealed interface AppMsg {
 
     data object ChangeHistoryRequested : AppMsg
     data object ChangeHistoryShown : AppMsg
+    data class ServiceStatusChanged(val status: ServiceStatus) : AppMsg
 }
 
 sealed interface AppEffect {

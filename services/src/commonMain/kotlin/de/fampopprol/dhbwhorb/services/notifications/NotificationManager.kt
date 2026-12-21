@@ -6,6 +6,8 @@
 
 package de.fampopprol.dhbwhorb.services.notifications
 
+import de.fampopprol.dhbwhorb.domain.model.isUnderMaintenance
+import de.fampopprol.dhbwhorb.domain.repository.ServiceStatusRepository
 import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.core.error.Outcome
 import de.fampopprol.dhbwhorb.data.storage.preferences.NotificationPreferencesInteractor
@@ -29,6 +31,8 @@ import kotlin.time.Clock
  *   it after the notification is gone. Reminders are not changes and are never written there.
  * @param widgetRefresher optional on purpose — a platform without widgets binds nothing, and a
  *   widget that does not refresh must never fail the run.
+ * @param serviceStatus whether Dualis is in maintenance; a run during one asks Dualis nothing and
+ *   is recorded as [LectureCheckOutcome.MAINTENANCE]. Optional, as for [widgetRefresher].
  * @param clock the time a run is recorded at, as epoch millis; injectable for tests.
  */
 class NotificationManager(
@@ -38,6 +42,7 @@ class NotificationManager(
     private val reminders: LectureReminderPlanner,
     private val changeHistory: TimetableChangeRepository,
     private val widgetRefresher: WidgetRefresher? = null,
+    private val serviceStatus: ServiceStatusRepository? = null,
     private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) {
     companion object {
@@ -73,6 +78,16 @@ class NotificationManager(
             return Outcome.Ok(Unit)
         }
 
+        // During maintenance a check can only fail, and every login it attempts is one more
+        // request against a switched-off server. The reminders above still run: they come from the
+        // cache. Ok rather than an error, so the scheduler keeps its normal pace.
+        serviceStatus?.refresh()
+        if (serviceStatus?.status?.value?.isUnderMaintenance == true) {
+            Napier.i("Dualis is in maintenance, skipping the check", tag = TAG)
+            preferences.recordLectureCheck(LectureCheck(clock(), LectureCheckOutcome.MAINTENANCE))
+            return Outcome.Ok(Unit)
+        }
+
         val outcome: Outcome<Unit> = when (val result = monitor.checkForChanges()) {
             is MonitorResult.Changes -> {
                 notify(result.changes)
@@ -102,7 +117,11 @@ class NotificationManager(
                 epochMillis = clock(),
                 outcome = when (outcome) {
                     is Outcome.Ok -> LectureCheckOutcome.SUCCESS
-                    is Outcome.Err -> if (outcome.error is AppError.Offline) LectureCheckOutcome.OFFLINE else LectureCheckOutcome.FAILED
+                    is Outcome.Err -> when (outcome.error) {
+                        AppError.Offline -> LectureCheckOutcome.OFFLINE
+                        AppError.Maintenance -> LectureCheckOutcome.MAINTENANCE
+                        else -> LectureCheckOutcome.FAILED
+                    }
                 },
             )
         )

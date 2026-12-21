@@ -66,6 +66,9 @@ import de.fampopprol.dhbwhorb.domain.usecase.PurgeExpiredDocuments
 import de.fampopprol.dhbwhorb.domain.usecase.RefreshTimetable
 import de.fampopprol.dhbwhorb.domain.usecase.RestoreSession
 import de.fampopprol.dhbwhorb.domain.usecase.SaveMensaCardBalance
+import de.fampopprol.dhbwhorb.data.status.MaintenanceFlagClient
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
+import de.fampopprol.dhbwhorb.domain.repository.ServiceStatusRepository
 import de.fampopprol.dhbwhorb.net.ClearableCookiesStorage
 import de.fampopprol.dhbwhorb.net.HttpClientFactory
 import io.ktor.client.HttpClient
@@ -110,19 +113,39 @@ val dataModule = module {
         }
     }
 
-    single { DualisApiClient(client = get()) }
+    // Whether Dualis is in maintenance: the published flag plus what Dualis itself answers. One
+    // instance, because the Dualis classes below report into the same one the UI watches.
+    single { MaintenanceFlagClient(client = get()) }
+    single { MaintenanceMonitor(flagClient = get(), settings = get()) }
+    single<ServiceStatusRepository> { get<MaintenanceMonitor>() }
+
+    single { DualisApiClient(client = get(), maintenance = get()) }
     single { OpenMensaApiClient(client = get()) }
     single { SessionManager(secureStorage = get()) }
     single {
-        AuthenticationService(sessionManager = get(), client = get(), cookiesStorage = get())
+        AuthenticationService(
+            sessionManager = get(),
+            client = get(),
+            cookiesStorage = get(),
+            maintenance = get()
+        )
     }
     single { CredentialsStorageProvider(secureStorage = get()) }
 
     // One re-authenticator for the whole app: it is what makes concurrent 401s share a single
     // login instead of racing each other.
-    single { ReAuthenticator(sessionManager = get(), authenticationService = get()) }
+    single {
+        ReAuthenticator(sessionManager = get(), authenticationService = get(), maintenance = get())
+    }
 
-    single { DualisPageGateway(apiClient = get(), sessionManager = get(), reAuthenticator = get()) }
+    single {
+        DualisPageGateway(
+            apiClient = get(),
+            sessionManager = get(),
+            reAuthenticator = get(),
+            maintenance = get()
+        )
+    }
 
     // DAOs, so consumers depend on the DAO they use rather than the whole database.
     single<TransactionRunner> { RoomTransactionRunner(get()) }

@@ -17,6 +17,7 @@ import de.fampopprol.dhbwhorb.ui.navigation.BottomNavItem
 import de.fampopprol.dhbwhorb.ui.navigation.BottomNavigationBar
 import de.fampopprol.dhbwhorb.ui.settings.DesignSelectionCard
 import de.fampopprol.dhbwhorb.ui.settings.HelpSelectionCard
+import de.fampopprol.dhbwhorb.ui.settings.MaintenanceCheckCard
 import de.fampopprol.dhbwhorb.ui.settings.NotificationSettingsCallbacks
 import de.fampopprol.dhbwhorb.ui.settings.NotificationSettingsCard
 import de.fampopprol.dhbwhorb.ui.settings.NotificationSettingsState
@@ -111,6 +112,15 @@ fun SettingsPage(
                             store.dispatch(SettingsIntent.ReminderLeadChanged(it))
                         },
                     )
+                )
+
+                // Maintenance notices: a separate card, because the notifications card hides when
+                // notifications are off and this check does not depend on them.
+                MaintenanceCheckCard(
+                    maintenanceCheckEnabled = settings.maintenanceCheckEnabled,
+                    onMaintenanceCheckChanged = {
+                        store.dispatch(SettingsIntent.MaintenanceCheckChanged(it))
+                    }
                 )
 
                 HelpSelectionCard(onLogout = onLogout, showLogout = true)

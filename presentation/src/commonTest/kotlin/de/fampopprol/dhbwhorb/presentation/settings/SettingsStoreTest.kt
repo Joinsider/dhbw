@@ -11,6 +11,7 @@ import de.fampopprol.dhbwhorb.domain.model.LectureCheck
 import de.fampopprol.dhbwhorb.domain.model.LectureCheckOutcome
 import de.fampopprol.dhbwhorb.presentation.TestScopes
 import de.fampopprol.dhbwhorb.testutil.fakes.FakePreferencesRepository
+import de.fampopprol.dhbwhorb.testutil.fakes.FakeServiceStatusRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -211,5 +212,19 @@ class SettingsStoreTest {
         val after = reduceSettings(before, SettingsMsg.LastLectureCheckChanged(null))
 
         assertEquals(null, after.lastLectureCheck)
+    }
+
+    @Test
+    fun switchingTheMaintenanceCheckOff_reachesTheRepositoryAndTheState() = runTest {
+        val serviceStatus = FakeServiceStatusRepository()
+        val store = SettingsStore(FakePreferencesRepository(), TestScopes.immediate(), serviceStatus)
+        store.dispatch(SettingsIntent.Load)
+        assertTrue(store.state.value.maintenanceCheckEnabled, "on by default")
+
+        store.dispatch(SettingsIntent.MaintenanceCheckChanged(false))
+
+        assertEquals(listOf(false), serviceStatus.enabledWrites)
+        assertFalse(store.state.value.maintenanceCheckEnabled)
+        store.close()
     }
 }

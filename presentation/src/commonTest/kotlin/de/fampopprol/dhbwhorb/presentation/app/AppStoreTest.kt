@@ -8,6 +8,7 @@ package de.fampopprol.dhbwhorb.presentation.app
 
 import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.core.error.Outcome
+import de.fampopprol.dhbwhorb.domain.model.ServiceStatus
 import de.fampopprol.dhbwhorb.domain.model.Session
 import de.fampopprol.dhbwhorb.domain.usecase.Logout
 import de.fampopprol.dhbwhorb.domain.usecase.PurgeExpiredDocuments
@@ -342,5 +343,37 @@ class AppStoreTest {
         assertFalse(state.isRestoring)
         assertEquals("Erika Musterfrau", state.userFullName)
         store.close()
+    }
+
+    private val maintenance = ServiceStatus.Maintenance(untilEpochMillis = null, message = "Wartung", detected = false)
+
+    @Test
+    fun aServiceStatusChange_isKeptInTheState() {
+        val changed = reduceApp(AppState(), AppMsg.ServiceStatusChanged(maintenance))
+
+        assertEquals(maintenance, changed.serviceStatus)
+    }
+
+    @Test
+    fun restoringOrLosingTheSession_keepsTheServiceStatus() {
+        val before = AppState(isRestoring = true, serviceStatus = maintenance)
+
+        assertEquals(maintenance, reduceApp(before, AppMsg.SessionRestored("Max", isDemo = false)).serviceStatus)
+        assertEquals(maintenance, reduceApp(before, AppMsg.NoSession).serviceStatus)
+    }
+
+    @Test
+    fun loggingOut_keepsTheServiceStatus() {
+        // Maintenance is about Dualis, not about the account: the banner stays on the login screen.
+        val before = AppState(isLoggedIn = true, serviceStatus = maintenance)
+
+        assertEquals(maintenance, reduceApp(before, AppMsg.LoggedOut).serviceStatus)
+    }
+
+    @Test
+    fun aBlockedAutoLogin_keepsTheServiceStatus() {
+        val before = AppState(isLoggedIn = true, serviceStatus = maintenance)
+
+        assertEquals(maintenance, reduceApp(before, AppMsg.AutoLoginBlocked).serviceStatus)
     }
 }

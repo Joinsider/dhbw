@@ -9,6 +9,7 @@ package de.fampopprol.dhbwhorb.data.dualis.remote.session
 import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.core.error.Outcome
 import de.fampopprol.dhbwhorb.data.dualis.remote.services.AuthenticationService
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import de.fampopprol.dhbwhorb.domain.model.Session
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CompletableDeferred
@@ -33,7 +34,12 @@ import kotlinx.coroutines.sync.withLock
  */
 class ReAuthenticator(
     private val sessionManager: SessionManager,
-    private val authenticationService: AuthenticationService
+    private val authenticationService: AuthenticationService,
+    /**
+     * While Dualis is in maintenance a rejection says nothing about the password: whatever page
+     * it serves then is not the verdict of a working login, so it is not counted.
+     */
+    private val maintenance: MaintenanceMonitor? = null
 ) {
     private companion object {
         const val TAG = "ReAuthenticator"
@@ -103,17 +109,21 @@ class ReAuthenticator(
         sessionManager.clearAuthData()
 
         val (username, password) = credentials
-        return authenticationService.login(username, password).also { outcome ->
-            when (outcome) {
-                is Outcome.Ok -> {
-                    Napier.d("Re-authentication successful", tag = TAG)
-                    guard.recordSuccess()
-                }
-                is Outcome.Err -> {
-                    Napier.e("Re-authentication failed: ${outcome.error}", tag = TAG)
-                    if (outcome.error is AppError.InvalidCredentials) guard.recordRejection()
-                }
-            }
+        val outcome = authenticationService.login(username, password)
+        if (outcome is Outcome.Ok) {
+            Napier.d("Re-authentication successful", tag = TAG)
+            guard.recordSuccess()
+            return outcome
         }
+
+        Napier.e("Re-authentication failed: ${(outcome as Outcome.Err).error}", tag = TAG)
+        if (outcome.error !is AppError.InvalidCredentials) return outcome
+
+        if (maintenance?.isActive() == true) {
+            Napier.w("Login rejected during maintenance; not counted against the password", tag = TAG)
+            return Outcome.Err(AppError.Maintenance)
+        }
+        guard.recordRejection()
+        return outcome
     }
 }

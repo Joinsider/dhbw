@@ -31,6 +31,8 @@ extension AppError {
             return String(localized: "error.storage")
         case is AppErrorUnsupported:
             return String(localized: "error.unsupportedInDemo")
+        case is AppErrorMaintenance:
+            return String(localized: "error.maintenance")
         default:
             // AppError.Unexpected, and anything added to the sealed hierarchy after this was
             // written. Kotlin's `when` is exhaustive; an Objective-C protocol cannot be, so this

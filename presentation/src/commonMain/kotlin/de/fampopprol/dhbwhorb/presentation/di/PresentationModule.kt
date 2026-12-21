@@ -15,6 +15,7 @@ import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
 import de.fampopprol.dhbwhorb.presentation.timetable.TimetableStore
 import de.fampopprol.dhbwhorb.presentation.timetable.changes.TimetableChangesStore
 import org.koin.dsl.module
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Stores are singles, on the application's coroutine scope.
@@ -35,6 +36,8 @@ val presentationModule = module {
             logout = get(),
             purgeExpiredDocuments = get(),
             scope = get(),
+            serviceStatusRepository = get(),
+            serviceStatusRefreshInterval = 15.minutes,
             sessionScopedStores = {
                 listOf(get<TimetableStore>(), get<GradesStore>(), get<DocumentsStore>(), get<MensaStore>())
             }
@@ -84,7 +87,7 @@ val presentationModule = module {
     }
 
     single {
-        SettingsStore(preferences = get(), scope = get())
+        SettingsStore(preferences = get(), scope = get(), serviceStatus = get())
     }
 
     single {

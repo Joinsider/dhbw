@@ -6,7 +6,9 @@
 
 package de.fampopprol.dhbwhorb.data.dualis.remote
 
+import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.core.error.Outcome
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import de.fampopprol.dhbwhorb.data.error.httpStatusToAppError
 import de.fampopprol.dhbwhorb.data.error.toAppError
 import io.github.aakira.napier.Napier
@@ -25,7 +27,9 @@ import io.ktor.http.isSuccess
  * uses, because the session cookie lives in its cookie storage.
  */
 class DualisApiClient(
-    private val client: HttpClient
+    private val client: HttpClient,
+    /** Told about every 503, so the app knows Dualis is in maintenance. */
+    private val maintenance: MaintenanceMonitor? = null
 ) {
     companion object {
         private const val TAG = "DualisApiClient"
@@ -55,7 +59,7 @@ class DualisApiClient(
 
             if (!response.status.isSuccess()) {
                 Napier.e("Request failed with status: ${response.status}", tag = TAG)
-                return Outcome.Err(httpStatusToAppError(response.status.value))
+                return Outcome.Err(classify(response.status.value))
             }
 
             val htmlContent = response.bodyAsText()
@@ -78,7 +82,7 @@ class DualisApiClient(
 
             if (!response.status.isSuccess()) {
                 Napier.e("Request for raw bytes failed with status: ${response.status}", tag = TAG)
-                return Outcome.Err(httpStatusToAppError(response.status.value))
+                return Outcome.Err(classify(response.status.value))
             }
 
             val bytes = response.body<ByteArray>()
@@ -88,5 +92,9 @@ class DualisApiClient(
             Napier.e("Request for raw bytes failed with exception: ${e.message}", e, tag = TAG)
             Outcome.Err(e.toAppError(url))
         }
+    }
+
+    private fun classify(code: Int): AppError = httpStatusToAppError(code).also {
+        if (it is AppError.Maintenance) maintenance?.reportDetected()
     }
 }

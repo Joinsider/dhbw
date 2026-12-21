@@ -25,6 +25,12 @@ class AppErrorTest {
     }
 
     @Test
+    fun maintenance_isTransient() {
+        // A window ends, and a background check retried later is exactly what should happen.
+        assertTrue(AppError.Maintenance.isTransient)
+    }
+
+    @Test
     fun invalidCredentialsAndNoCredentials_areNotTransient() {
         assertFalse(AppError.InvalidCredentials.isTransient)
         assertFalse(AppError.NoCredentials.isTransient)
