@@ -103,6 +103,13 @@ class ReAuthenticator(
             return Outcome.Err(AppError.InvalidCredentials)
         }
 
+        // Before the session is cleared: a login would not be attempted anyway, and the session the
+        // app still holds may well be valid again once Dualis is back.
+        if (maintenance?.isActive() == true) {
+            Napier.w("Dualis is in maintenance; re-authentication postponed", tag = TAG)
+            return Outcome.Err(AppError.Maintenance)
+        }
+
         Napier.d("Re-authenticating", tag = TAG)
         // The stale token has to go first: a request racing this one would otherwise send it and
         // get another rejection back.

@@ -368,16 +368,21 @@ page that is *not* the expected one). Both become `AppError.Maintenance`. `Duali
 `DualisPageGateway` and `AuthenticationService` report detections and recoveries to the same
 instance. Format and test hooks: `documentation/maintenance-status.md`.
 
-Three rules hang off it:
-* **A rejected automatic login during maintenance is not counted.** `ReAuthenticator` returns
-  `Maintenance` instead of calling `AutoLoginGuard.recordRejection()`. Dualis' welcome page carries
-  the login form (`LOGINCHECK`), so a maintenance page used to read as a wrong password.
+Four rules hang off it:
+* **While the status is `Maintenance`, nothing is sent to Dualis**, not even a manual login.
+  `DualisApiClient` and `AuthenticationService.login` answer `Maintenance` without a request, and
+  `ReAuthenticator` stops *before* it clears the session. A half-switched-off Dualis must not get
+  the chance to lock an account. A detected maintenance lapses after 30 minutes, which is the
+  only way back without the flag; a flag window ends at its `until`.
+* **A rejected automatic login during maintenance is not counted.** That can only happen when the
+  maintenance began during the login. `ReAuthenticator` then returns `Maintenance` instead of
+  calling `AutoLoginGuard.recordRejection()`. Dualis' welcome page carries the login form
+  (`LOGINCHECK`), so a maintenance page used to read as a wrong password.
 * **The detector must not match the advance announcement** on the welcome page ("Geplante
   Wartungspause", "Scheduled maintenance"), or a wrong password would read as maintenance for the
   week before. `MaintenancePageDetectorTest` holds that page.
 * **The background check skips Dualis** while the status is `Maintenance` and records
-  `LectureCheckOutcome.MAINTENANCE`; reminders still replan. Foreground requests are not blocked,
-  so a Dualis that is back early is noticed.
+  `LectureCheckOutcome.MAINTENANCE`; reminders still replan.
 
 `AppState.serviceStatus` carries it to the banner (Compose `MaintenanceBanner`, SwiftUI
 `MaintenanceBanner`), on the login screen and in the app; it survives logout.
@@ -576,8 +581,8 @@ Compose UI.
 ./gradlew :composeApp:koverXmlReportKmpCoverage
 ./gradlew :composeApp:koverHtmlReportKmpCoverage
 
-# Desktop run with Compose Hot Reload
-./gradlew :composeApp:jvmRun -t
+# Desktop run
+./gradlew :composeApp:run
 
 # Android debug APK
 ./gradlew :androidApp:assembleDebug

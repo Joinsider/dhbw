@@ -71,6 +71,14 @@ open class AuthenticationService(
             return Outcome.Ok(Session(userFullName = null, isDemo = true))
         }
 
+        // No login attempt at all while Dualis is in maintenance — not even a manual one. What a
+        // half-switched-off Dualis does with a password is unknown, and an account locked by
+        // repeated attempts is the one outcome that must not happen.
+        if (maintenance?.isActive() == true) {
+            Napier.w("Dualis is in maintenance; login not attempted", tag = TAG)
+            return Outcome.Err(AppError.Maintenance)
+        }
+
         sessionManager.setDemoMode(false)
 
         val response: HttpResponse = try {

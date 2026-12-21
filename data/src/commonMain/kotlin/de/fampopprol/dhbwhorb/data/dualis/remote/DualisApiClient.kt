@@ -28,7 +28,10 @@ import io.ktor.http.isSuccess
  */
 class DualisApiClient(
     private val client: HttpClient,
-    /** Told about every 503, so the app knows Dualis is in maintenance. */
+    /**
+     * Told about every 503, so the app knows Dualis is in maintenance — and asked before every
+     * request: while it says maintenance, nothing is sent at all.
+     */
     private val maintenance: MaintenanceMonitor? = null
 ) {
     companion object {
@@ -47,6 +50,7 @@ class DualisApiClient(
         urlParameters: Map<String, String> = emptyMap(),
         cookie: String? = null
     ): Outcome<String> {
+        blockedByMaintenance()?.let { return it }
         return try {
             Napier.d("Executing GET request to: $url", tag = TAG)
 
@@ -73,6 +77,7 @@ class DualisApiClient(
 
     /** GET [url] and return the response body unparsed, for file downloads. */
     suspend fun getRawBytes(url: String, cookie: String?): Outcome<ByteArray> {
+        blockedByMaintenance()?.let { return it }
         return try {
             Napier.d("Executing GET request for raw bytes to: $url", tag = TAG)
 
@@ -93,6 +98,18 @@ class DualisApiClient(
             Outcome.Err(e.toAppError(url))
         }
     }
+
+    /**
+     * No request while Dualis is in maintenance. Users must not be locked out of their account
+     * because the app kept asking a half-switched-off Dualis; the cached data is shown instead.
+     */
+    private fun blockedByMaintenance(): Outcome.Err? =
+        if (maintenance?.isActive() == true) {
+            Napier.d("Dualis is in maintenance; request not sent", tag = TAG)
+            Outcome.Err(AppError.Maintenance)
+        } else {
+            null
+        }
 
     private fun classify(code: Int): AppError = httpStatusToAppError(code).also {
         if (it is AppError.Maintenance) maintenance?.reportDetected()

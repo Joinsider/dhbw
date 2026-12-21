@@ -9,7 +9,10 @@ package de.fampopprol.dhbwhorb.data.dualis.remote.services
 import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.core.error.Outcome
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.SessionManager
+import de.fampopprol.dhbwhorb.data.status.MaintenanceFlagClient
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import de.fampopprol.dhbwhorb.data.storage.credentials.FakeSecureStorage
+import de.fampopprol.dhbwhorb.testutil.TestPlatformSettings
 import io.github.aakira.napier.DebugAntilog
 import io.github.aakira.napier.Napier
 import io.ktor.client.HttpClient
@@ -621,5 +624,28 @@ class AuthenticationServiceTest {
             install(HttpCookies)
         }
         return AuthenticationService(sessionManager, client = mockClient)
+    }
+
+    @Test
+    fun login_duringMaintenance_sendsNothing() = runTest {
+        var requests = 0
+        val client = HttpClient(MockEngine {
+            requests++
+            respond(ByteReadChannel(""), HttpStatusCode.OK)
+        }) { expectSuccess = false }
+        val settings = TestPlatformSettings().apply { setString(MaintenanceMonitor.KEY_SIMULATE, "true") }
+        val monitor = MaintenanceMonitor(
+            flagClient = MaintenanceFlagClient(client),
+            settings = settings,
+            language = { "de" },
+            clock = { 1_800_000_000_000L },
+        )
+        val service = AuthenticationService(sessionManager = sessionManager, client = client, maintenance = monitor)
+
+        val result = service.login("user@hb.dhbw-stuttgart.de", "pw")
+
+        assertEquals(Outcome.Err(AppError.Maintenance), result)
+        assertEquals(0, requests, "no password may reach Dualis during maintenance")
+        assertNull(sessionManager.getStoredCredentials())
     }
 }

@@ -51,10 +51,18 @@ A file that does not parse is treated as "not fetched", and the last good copy s
   visible.
 - The hourly background check asks Dualis nothing. It records "Dualis in Wartung" as the last
   check. Reminders keep working, because they come from the cache.
-- Pages a user opens are still requested, so a Dualis that comes back early is noticed at once.
-- A rejected automatic login during maintenance does **not** count towards `AutoLoginGuard`.
-  Dualis' pages carry the login form, and two such "rejections" used to close the automatic login
-  for every user.
+- **Nothing is sent to Dualis**: no page, no download, no login, not even one the user starts by
+  hand. What a half-switched-off Dualis does with a password is unknown, and a locked account is
+  the one outcome that must not happen. The gate sits in `DualisApiClient` and
+  `AuthenticationService.login`, and `ReAuthenticator` stops before it clears the session, so the
+  session the app holds survives the maintenance.
+- Maintenance that Dualis reported itself (a 503 or a maintenance page) lapses after 30 minutes.
+  The app then tries once more, and a single maintenance answer closes the gate again. A
+  maintenance from the flag ends at the window's `until`; if Dualis is back early, shorten the
+  window and push.
+- If maintenance begins while a login is under way, a rejection of that login does **not** count
+  towards `AutoLoginGuard`. Dualis' pages carry the login form, and two such "rejections" used to
+  close the automatic login for every user.
 
 ## Privacy
 
