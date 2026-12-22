@@ -6,16 +6,16 @@
       "from": "2026-12-23T16:00:00+01:00",
       "until": "2026-12-28T12:00:00+01:00",
       "message": {
-        "de": "Dualis ist über die Feiertage bis voraussichtlich 28.12. vormittags abgeschaltet. Du siehst den zuletzt gespeicherten Stand.",
-        "en": "Dualis is switched off over the holidays until the morning of 28 December. You are seeing the last saved data."
+        "de": "Dualis ist vom 23.12., 16:00 Uhr, bis voraussichtlich 28.12. vormittags abgeschaltet. In dieser Zeit siehst du den zuletzt gespeicherten Stand.",
+        "en": "Dualis is switched off from 23 December, 4 pm, until the morning of 28 December. During that time you see the last saved data."
       }
     },
     {
       "from": "2026-12-30T16:00:00+01:00",
       "until": "2027-01-04T12:00:00+01:00",
       "message": {
-        "de": "Dualis ist über den Jahreswechsel bis voraussichtlich 04.01. vormittags abgeschaltet. Du siehst den zuletzt gespeicherten Stand.",
-        "en": "Dualis is switched off over New Year until the morning of 4 January. You are seeing the last saved data."
+        "de": "Dualis ist vom 30.12., 16:00 Uhr, bis voraussichtlich 04.01. vormittags abgeschaltet. In dieser Zeit siehst du den zuletzt gespeicherten Stand.",
+        "en": "Dualis is switched off from 30 December, 4 pm, until the morning of 4 January. During that time you see the last saved data."
       }
     }
   ]
