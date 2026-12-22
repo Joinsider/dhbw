@@ -82,20 +82,10 @@ kotlin {
 
             implementation(compose.runtime)
             implementation(compose.foundation)
-            // Pinned to an alpha on purpose, re-checked in P9.
-            //
-            // The UI is built on Material 3 Expressive: `MaterialExpressiveTheme` in Theme.kt, the
-            // expressive type scale in Type.kt, `LoadingIndicator` on the login and documents
-            // screens, `ButtonGroupDefaults` in the design settings. On the newest stable release
-            // (1.9.0) `ExperimentalMaterial3ExpressiveApi` is internal and `LoadingIndicator` does
-            // not exist — tried in P9, 45 compile errors.
-            //
-            // The old comment here warned against "upgrading to stable (1.10.0)". There is no such
-            // release: the artefact goes 1.9.0 → 1.10.0-alphaNN → 1.11.0-alphaNN → 1.12.0-alphaNN.
-            // Keep it on the line that matches the Compose Multiplatform runtime: 1.12.0-alpha03 is
-            // the last of the 1.12 line and is built against 1.12.0-beta01, for CMP 1.12.2. The 1.13
-            // builds run ahead of it, so moving there is a runtime bump, not a version bump. A
-            // mismatched pair compiles but fails at run time with AbstractMethodError.
+            // The UI is built on Material 3 Expressive (`MaterialExpressiveTheme`, `LoadingIndicator`,
+            // `ButtonGroupDefaults`). Keep material3 on the line that matches the Compose
+            // Multiplatform runtime: a mismatched pair compiles but fails at run time with
+            // AbstractMethodError, so bump both together.
             //
             // Since P7 this only ships to Android and Desktop — the iOS app is SwiftUI and
             // never sees Compose.
