@@ -8,9 +8,13 @@ package de.fampopprol.dhbwhorb.data.dualis.remote.session
 
 import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.core.error.Outcome
+import de.fampopprol.dhbwhorb.data.dualis.remote.models.AuthData
 import de.fampopprol.dhbwhorb.data.dualis.remote.services.AuthenticationService
+import de.fampopprol.dhbwhorb.data.status.MaintenanceFlagClient
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import de.fampopprol.dhbwhorb.data.storage.credentials.FakeSecureStorage
 import de.fampopprol.dhbwhorb.domain.model.Session
+import de.fampopprol.dhbwhorb.testutil.TestPlatformSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -152,5 +156,74 @@ class ReAuthenticatorTest {
 
         assertEquals(Outcome.Err(AppError.NoCredentials), reAuthenticator.reAuthenticate())
         assertEquals(0, authService.loginCount, "there is nothing to log in with")
+    }
+
+    /** A monitor that is idle unless the test makes it otherwise; no flag is ever fetched here. */
+    private fun maintenanceMonitor(simulate: Boolean = false): MaintenanceMonitor {
+        val settings = TestPlatformSettings()
+        if (simulate) settings.setString(MaintenanceMonitor.KEY_SIMULATE, "true")
+        return MaintenanceMonitor(
+            flagClient = MaintenanceFlagClient(HttpClient(MockEngine { respond("", HttpStatusCode.OK) })),
+            settings = settings,
+            language = { "de" },
+            clock = { 1_800_000_000_000L },
+        )
+    }
+
+    @Test
+    fun duringMaintenance_noLoginIsAttempted_andTheSessionIsKept() = runTest {
+        val sessionManager = sessionManagerWithCredentials().apply {
+            storeAuthData(AuthData(sessionId = "123", authToken = "token"))
+        }
+        val authService = CountingAuthService(sessionManager) {
+            Outcome.Err(AppError.InvalidCredentials)
+        }
+        val reAuthenticator = ReAuthenticator(sessionManager, authService, maintenanceMonitor(simulate = true))
+
+        assertEquals(Outcome.Err(AppError.Maintenance), reAuthenticator.reAuthenticate())
+        assertEquals(0, authService.loginCount, "no password is sent to Dualis during maintenance")
+        assertEquals(0, sessionManager.autoLoginGuard.failures)
+        assertEquals("123", sessionManager.getAuthData()?.sessionId, "the session must outlive the maintenance")
+    }
+
+    @Test
+    fun afterDualisReportedMaintenance_noLoginIsAttempted() = runTest {
+        val sessionManager = sessionManagerWithCredentials()
+        val authService = CountingAuthService(sessionManager) {
+            Outcome.Err(AppError.InvalidCredentials)
+        }
+        val monitor = maintenanceMonitor().apply { reportDetected() }
+        val reAuthenticator = ReAuthenticator(sessionManager, authService, monitor)
+
+        assertEquals(Outcome.Err(AppError.Maintenance), reAuthenticator.reAuthenticate())
+        assertEquals(0, authService.loginCount)
+        assertEquals(0, sessionManager.autoLoginGuard.failures)
+    }
+
+    @Test
+    fun maintenanceStartingDuringTheLogin_aRejection_isNotCounted() = runTest {
+        val sessionManager = sessionManagerWithCredentials()
+        val monitor = maintenanceMonitor()
+        val authService = CountingAuthService(sessionManager) {
+            monitor.reportDetected()
+            Outcome.Err(AppError.InvalidCredentials)
+        }
+        val reAuthenticator = ReAuthenticator(sessionManager, authService, monitor)
+
+        assertEquals(Outcome.Err(AppError.Maintenance), reAuthenticator.reAuthenticate())
+        assertEquals(1, authService.loginCount)
+        assertEquals(0, sessionManager.autoLoginGuard.failures)
+    }
+
+    @Test
+    fun outsideMaintenance_aRejectedLogin_isStillCounted() = runTest {
+        val sessionManager = sessionManagerWithCredentials()
+        val authService = CountingAuthService(sessionManager) {
+            Outcome.Err(AppError.InvalidCredentials)
+        }
+        val reAuthenticator = ReAuthenticator(sessionManager, authService, maintenanceMonitor())
+
+        assertEquals(Outcome.Err(AppError.InvalidCredentials), reAuthenticator.reAuthenticate())
+        assertEquals(1, sessionManager.autoLoginGuard.failures)
     }
 }

@@ -12,8 +12,12 @@ import de.fampopprol.dhbwhorb.data.dualis.remote.DualisApiClient
 import de.fampopprol.dhbwhorb.data.dualis.remote.models.AuthData
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.ReAuthenticator
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.SessionManager
+import de.fampopprol.dhbwhorb.data.status.MaintenanceFlagClient
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import de.fampopprol.dhbwhorb.data.storage.credentials.FakeSecureStorage
+import de.fampopprol.dhbwhorb.domain.model.ServiceStatus
 import de.fampopprol.dhbwhorb.domain.model.Session
+import de.fampopprol.dhbwhorb.testutil.TestPlatformSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -151,6 +155,38 @@ class DualisPageGatewayTest {
         val result = gateway.fetchPage(source = "test", isValid = { true }, buildUrl = { "" })
 
         assertEquals(Outcome.Err(AppError.InvalidCredentials), result)
+    }
+
+    @Test
+    fun maintenancePageInsteadOfTheExpectedOne_isMaintenance_withoutALoginAttempt_andIsReported() = runTest {
+        sessionManager.storeAuthData(AuthData(sessionId = "s", authToken = "t"))
+        sessionManager.storeCredentials("max@hb.dhbw-stuttgart.de", "hunter2")
+        val (_, authService) = gateway()
+        val monitor = MaintenanceMonitor(
+            flagClient = MaintenanceFlagClient(HttpClient(MockEngine { respond("", HttpStatusCode.OK) })),
+            settings = TestPlatformSettings(),
+            language = { "de" },
+            clock = { 1_800_000_000_000L },
+        )
+
+        val client = HttpClient(MockEngine {
+            respond(ByteReadChannel("<h1>Wartungsarbeiten</h1>"), HttpStatusCode.OK)
+        })
+        val realGateway = DualisPageGateway(
+            apiClient = DualisApiClient(client),
+            sessionManager = sessionManager,
+            reAuthenticator = ReAuthenticator(sessionManager, authService),
+            maintenance = monitor,
+        )
+
+        val result = realGateway.fetchPage(source = "timetable", isValid = { false }, buildUrl = { "" })
+
+        assertEquals(Outcome.Err(AppError.Maintenance), result)
+        assertEquals(0, authService.loginCount, "a maintenance page is not a session problem: no re-login")
+        assertEquals(
+            ServiceStatus.Maintenance(untilEpochMillis = null, message = null, detected = true),
+            monitor.status.value,
+        )
     }
 
     private fun gatewayWithFailingReauth(): Pair<DualisPageGateway, FakeAuthenticationService> {

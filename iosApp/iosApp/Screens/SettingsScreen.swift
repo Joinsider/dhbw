@@ -78,6 +78,7 @@ struct SettingsScreen: View {
             accent: accentBinding,
             notifications: notificationsBinding,
             lectureAlerts: lectureAlertsBinding,
+            maintenanceCheck: maintenanceCheckBinding,
             reminder: reminderBinding,
             notificationsDenied: notificationsDenied,
             testActions: testActions,
@@ -213,6 +214,13 @@ struct SettingsScreen: View {
         Binding(
             get: { state.lectureAlertsEnabled },
             set: { model.settings.dispatch(SettingsIntentLectureAlertsChanged(enabled: $0)) }
+        )
+    }
+
+    private var maintenanceCheckBinding: Binding<Bool> {
+        Binding(
+            get: { state.maintenanceCheckEnabled },
+            set: { model.settings.dispatch(SettingsIntentMaintenanceCheckChanged(enabled: $0)) }
         )
     }
 }

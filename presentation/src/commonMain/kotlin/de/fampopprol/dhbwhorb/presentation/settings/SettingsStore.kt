@@ -7,6 +7,7 @@
 package de.fampopprol.dhbwhorb.presentation.settings
 
 import de.fampopprol.dhbwhorb.domain.repository.PreferencesRepository
+import de.fampopprol.dhbwhorb.domain.repository.ServiceStatusRepository
 import de.fampopprol.dhbwhorb.presentation.store.BaseStore
 import de.fampopprol.dhbwhorb.presentation.store.EffectScope
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +20,9 @@ import kotlinx.coroutines.CoroutineScope
  */
 class SettingsStore(
     private val preferences: PreferencesRepository,
-    scope: CoroutineScope
+    scope: CoroutineScope,
+    /** Owns the maintenance-flag switch. Optional so a graph without it still has settings. */
+    private val serviceStatus: ServiceStatusRepository? = null
 ) : BaseStore<SettingsState, SettingsIntent, SettingsMsg, SettingsEffect>(
     initialState = SettingsState(),
     scope = scope
@@ -49,6 +52,7 @@ class SettingsStore(
                         lectureAlertsEnabled = preferences.areLectureAlertsEnabled(),
                         reminderLeadMinutes = preferences.getReminderLeadMinutes(),
                         lastLectureCheck = preferences.getLastLectureCheck(),
+                        maintenanceCheckEnabled = serviceStatus?.isStatusCheckEnabled() ?: true,
                     )
                 )
             )
@@ -90,6 +94,13 @@ class SettingsStore(
                 emit(SettingsMsg.ReminderLeadChanged(intent.minutes))
             }
 
+            is SettingsIntent.MaintenanceCheckChanged -> {
+                serviceStatus?.setStatusCheckEnabled(intent.enabled)
+                emit(SettingsMsg.MaintenanceCheckChanged(intent.enabled))
+                // Switched on again: fetch now rather than at the next hourly refresh.
+                if (intent.enabled) serviceStatus?.refresh(force = true)
+            }
+
             // Runs until the store closes: every background run that finishes is emitted here.
             SettingsIntent.WatchLastLectureCheck -> preferences.observeLastLectureCheck().collect { check ->
                 emit(SettingsMsg.LastLectureCheckChanged(check))
@@ -114,4 +125,5 @@ fun reduceSettings(state: SettingsState, msg: SettingsMsg): SettingsState = when
     is SettingsMsg.LectureAlertsChanged -> state.copy(lectureAlertsEnabled = msg.enabled)
     is SettingsMsg.ReminderLeadChanged -> state.copy(reminderLeadMinutes = msg.minutes)
     is SettingsMsg.LastLectureCheckChanged -> state.copy(lastLectureCheck = msg.check)
+    is SettingsMsg.MaintenanceCheckChanged -> state.copy(maintenanceCheckEnabled = msg.enabled)
 }

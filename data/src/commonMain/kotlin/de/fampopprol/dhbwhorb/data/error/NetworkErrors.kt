@@ -40,9 +40,11 @@ fun Throwable.toAppError(source: String): AppError = when (this) {
  * Dualis answers an expired session with 200 and the login page rather than with 401, so the
  * status alone rarely reveals that; [AppError.SessionExpired] is decided from the page content
  * instead. 401 and 403 are still honoured for the endpoints that do use them, such as the file
- * download.
+ * download. 503 is [AppError.Maintenance].
  */
 fun httpStatusToAppError(code: Int): AppError = when (code) {
     401, 403 -> AppError.SessionExpired
+    // "Service Unavailable" is what a server switched off on purpose is meant to answer.
+    503 -> AppError.Maintenance
     else -> AppError.Http(code)
 }

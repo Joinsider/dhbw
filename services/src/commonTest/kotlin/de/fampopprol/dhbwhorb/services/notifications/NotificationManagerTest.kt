@@ -24,6 +24,7 @@ import de.fampopprol.dhbwhorb.data.storage.preferences.NotificationPreferencesIn
 import de.fampopprol.dhbwhorb.data.storage.settings.SettingsStorage
 import de.fampopprol.dhbwhorb.domain.model.LectureCheck
 import de.fampopprol.dhbwhorb.domain.model.LectureCheckOutcome
+import de.fampopprol.dhbwhorb.domain.model.ServiceStatus
 import de.fampopprol.dhbwhorb.domain.model.TimetableChangeKind
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminder
 import de.fampopprol.dhbwhorb.services.reminders.LectureReminderPlanner
@@ -31,6 +32,7 @@ import de.fampopprol.dhbwhorb.services.reminders.LectureReminderScheduler
 import de.fampopprol.dhbwhorb.testutil.MockAppDatabase
 import de.fampopprol.dhbwhorb.testutil.MockLectureEventDao
 import de.fampopprol.dhbwhorb.testutil.TestPlatformSettings
+import de.fampopprol.dhbwhorb.testutil.fakes.FakeServiceStatusRepository
 import de.fampopprol.dhbwhorb.testutil.fakes.FakeTimetableChangeRepository
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.test.runTest
@@ -486,5 +488,55 @@ class NotificationManagerTest {
 
         assertEquals(1, reminderScheduler.replaceAllCallCount)
         assertTrue(changeHistory.changes.isEmpty(), "a reminder is not a change")
+    }
+
+    /** Runs one check with the given maintenance answer; returns how often the lecture monitor was used. */
+    private suspend fun checkWhileDualisIs(status: ServiceStatus): Pair<Int, FakeServiceStatusRepository> {
+        preferences.setNotificationsEnabled(true)
+        preferences.setLectureAlertsEnabled(true)
+        preferencesInteractor.refresh()
+        val serviceStatus = FakeServiceStatusRepository(status)
+        var monitorUses = 0
+        val lectureMonitor = LectureChangeMonitor(
+            dualisLectureServiceFactory = {
+                monitorUses++
+                FakeLectureService()
+            },
+            lectureEventDao = MockLectureEventDao(),
+            syncMetadataDao = InMemorySyncMetadataDao(),
+            clock = { now },
+        )
+        val manager = NotificationManager(
+            monitor = lectureMonitor,
+            dispatcher = RecordingNotificationDispatcher(),
+            preferences = preferencesInteractor,
+            reminders = reminderPlanner,
+            changeHistory = changeHistory,
+            serviceStatus = serviceStatus,
+            clock = { recordedAt },
+        )
+
+        val result = manager.checkAndNotify()
+
+        assertIs<Outcome.Ok<Unit>>(result)
+        return monitorUses to serviceStatus
+    }
+
+    @Test
+    fun checkAndNotify_duringMaintenance_doesNotTouchTheLectureMonitor_andRecordsMaintenance() = runTest {
+        val (monitorUses, serviceStatus) = checkWhileDualisIs(
+            ServiceStatus.Maintenance(untilEpochMillis = null, message = null, detected = true)
+        )
+
+        assertEquals(0, monitorUses, "a check during maintenance asks Dualis nothing")
+        assertEquals(1, serviceStatus.refreshes.size, "the flag is consulted once per run")
+        assertEquals(LectureCheckOutcome.MAINTENANCE, preferencesInteractor.lastLectureCheck.value?.outcome)
+    }
+
+    @Test
+    fun checkAndNotify_outsideMaintenance_runsTheLectureMonitor() = runTest {
+        val (monitorUses, _) = checkWhileDualisIs(ServiceStatus.Available)
+
+        assertEquals(1, monitorUses, "the control: without maintenance the monitor does run")
     }
 }

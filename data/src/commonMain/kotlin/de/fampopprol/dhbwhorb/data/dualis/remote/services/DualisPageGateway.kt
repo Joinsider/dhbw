@@ -11,8 +11,10 @@ import de.fampopprol.dhbwhorb.core.error.Outcome
 import de.fampopprol.dhbwhorb.data.dualis.remote.DualisApiClient
 import de.fampopprol.dhbwhorb.data.dualis.remote.models.AuthData
 import de.fampopprol.dhbwhorb.data.dualis.remote.parser.HtmlParser
+import de.fampopprol.dhbwhorb.data.dualis.remote.parser.MaintenancePageDetector
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.ReAuthenticator
 import de.fampopprol.dhbwhorb.data.dualis.remote.session.SessionManager
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import io.github.aakira.napier.Napier
 
 /**
@@ -27,7 +29,9 @@ class DualisPageGateway(
     private val apiClient: DualisApiClient,
     private val sessionManager: SessionManager,
     private val reAuthenticator: ReAuthenticator,
-    private val htmlParser: HtmlParser = HtmlParser()
+    private val htmlParser: HtmlParser = HtmlParser(),
+    /** Told when a maintenance page comes back, and when a real one does again. */
+    private val maintenance: MaintenanceMonitor? = null
 ) {
     private companion object {
         const val TAG = "DualisPageGateway"
@@ -91,7 +95,16 @@ class DualisPageGateway(
         }
 
         if (isValid(html) && !htmlParser.isErrorPage(html)) {
+            maintenance?.reportReachable()
             return AttemptOutcome.Done(Outcome.Ok(html))
+        }
+
+        // Not the page asked for, and saying Dualis is switched off: logging in again would only
+        // fetch the same page, and a login against it is how the guard used to get closed.
+        if (MaintenancePageDetector.looksLikeMaintenance(html)) {
+            Napier.w("Maintenance page instead of $source", tag = TAG)
+            maintenance?.reportDetected()
+            return AttemptOutcome.Done(Outcome.Err(AppError.Maintenance))
         }
 
         return handleUnexpectedPage(source, html, lastAttempt)

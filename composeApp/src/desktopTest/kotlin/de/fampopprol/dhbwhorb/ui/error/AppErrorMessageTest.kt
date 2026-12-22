@@ -77,6 +77,14 @@ class AppErrorMessageTest {
     }
 
     @Test
+    fun maintenance_showsMaintenanceMessage() = runComposeUiTest {
+        setContent { ShowError(AppError.Maintenance) }
+        waitForIdle()
+
+        onNodeWithText("Dualis is currently under maintenance. Please try again later.").assertIsDisplayed()
+    }
+
+    @Test
     fun http_showsServerErrorMessageWithCode() = runComposeUiTest {
         setContent { ShowError(AppError.Http(503)) }
         waitForIdle()

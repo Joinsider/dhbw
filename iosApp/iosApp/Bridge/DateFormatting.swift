@@ -92,6 +92,7 @@ enum LectureCheckText {
         switch check.outcome {
         case .offline: return String(localized: "lastCheck.failedOffline")
         case .failed: return String(localized: "lastCheck.failed")
+        case .maintenance: return String(localized: "lastCheck.maintenance")
         default: return nil
         }
     }

@@ -1182,6 +1182,23 @@
         }
       }
     },
+    "error.maintenance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis ist gerade im Wartungsmodus. Bitte versuche es später erneut."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis is currently under maintenance. Please try again later."
+          }
+        }
+      }
+    },
     "error.offline" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1727,6 +1744,23 @@
         }
       }
     },
+    "lastCheck.maintenance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis in Wartung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis under maintenance"
+          }
+        }
+      }
+    },
     "lastCheck.today" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1927,6 +1961,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Email must be a valid address ending with @hb.dhbw-stuttgart.de."
+          }
+        }
+      }
+    },
+    "maintenance.announced.body.from" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis ist ab %@ nicht erreichbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis will be unavailable from %@."
+          }
+        }
+      }
+    },
+    "maintenance.announced.body.range" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis ist von %1$@ bis %2$@ nicht erreichbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis will be unavailable from %1$@ until %2$@."
+          }
+        }
+      }
+    },
+    "maintenance.announced.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geplante Dualis-Wartung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled Dualis maintenance"
+          }
+        }
+      }
+    },
+    "maintenance.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis ist gerade nicht erreichbar. Du siehst den zuletzt gespeicherten Stand."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis cannot be reached right now. You are seeing the last saved data."
+          }
+        }
+      }
+    },
+    "maintenance.body.until" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voraussichtlich bis %@. Du siehst den zuletzt gespeicherten Stand."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected until %@. You are seeing the last saved data."
+          }
+        }
+      }
+    },
+    "maintenance.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis im Wartungsmodus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dualis is under maintenance"
           }
         }
       }
@@ -3123,6 +3259,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Log out of Dualis?"
+          }
+        }
+      }
+    },
+    "settings.maintenanceCheck.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt eine kleine Statusdatei des App-Projekts auf GitHub ab, um geplante Dualis-Wartungen anzukündigen. Es werden keine persönlichen Daten gesendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetches a small status file from the app project on GitHub to announce planned Dualis maintenance. No personal data is sent."
+          }
+        }
+      }
+    },
+    "settings.maintenanceCheck.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartungshinweise"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenance notices"
           }
         }
       }

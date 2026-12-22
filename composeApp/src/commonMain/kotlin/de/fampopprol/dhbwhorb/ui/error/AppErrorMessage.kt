@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.resources.Res
 import de.fampopprol.dhbwhorb.resources.error_login_required
+import de.fampopprol.dhbwhorb.resources.error_maintenance
 import de.fampopprol.dhbwhorb.resources.error_server
 import de.fampopprol.dhbwhorb.resources.error_session_expired
 import de.fampopprol.dhbwhorb.resources.error_storage
@@ -34,6 +35,7 @@ fun AppError.toUserMessage(): String = when (this) {
     AppError.SessionExpired -> stringResource(Res.string.error_session_expired)
     AppError.InvalidCredentials -> stringResource(Res.string.invalid_credentials)
     AppError.NoCredentials -> stringResource(Res.string.error_login_required)
+    AppError.Maintenance -> stringResource(Res.string.error_maintenance)
     is AppError.Http -> stringResource(Res.string.error_server, code)
     is AppError.Parse -> stringResource(Res.string.error_unreadable_response)
     is AppError.Storage -> stringResource(Res.string.error_storage)

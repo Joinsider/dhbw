@@ -17,7 +17,7 @@ class LectureCheckTest {
      */
     @Test
     fun outcomeNames_areThePersistedFormat() {
-        assertEquals(listOf("SUCCESS", "OFFLINE", "FAILED"), LectureCheckOutcome.entries.map { it.name })
+        assertEquals(listOf("SUCCESS", "OFFLINE", "MAINTENANCE", "FAILED"), LectureCheckOutcome.entries.map { it.name })
     }
 
     @Test

@@ -6,7 +6,9 @@
 
 package de.fampopprol.dhbwhorb.data.dualis.remote
 
+import de.fampopprol.dhbwhorb.core.error.AppError
 import de.fampopprol.dhbwhorb.core.error.Outcome
+import de.fampopprol.dhbwhorb.data.status.MaintenanceMonitor
 import de.fampopprol.dhbwhorb.data.error.httpStatusToAppError
 import de.fampopprol.dhbwhorb.data.error.toAppError
 import io.github.aakira.napier.Napier
@@ -25,7 +27,12 @@ import io.ktor.http.isSuccess
  * uses, because the session cookie lives in its cookie storage.
  */
 class DualisApiClient(
-    private val client: HttpClient
+    private val client: HttpClient,
+    /**
+     * Told about every 503, so the app knows Dualis is in maintenance — and asked before every
+     * request: while it says maintenance, nothing is sent at all.
+     */
+    private val maintenance: MaintenanceMonitor? = null
 ) {
     companion object {
         private const val TAG = "DualisApiClient"
@@ -43,6 +50,7 @@ class DualisApiClient(
         urlParameters: Map<String, String> = emptyMap(),
         cookie: String? = null
     ): Outcome<String> {
+        blockedByMaintenance()?.let { return it }
         return try {
             Napier.d("Executing GET request to: $url", tag = TAG)
 
@@ -55,7 +63,7 @@ class DualisApiClient(
 
             if (!response.status.isSuccess()) {
                 Napier.e("Request failed with status: ${response.status}", tag = TAG)
-                return Outcome.Err(httpStatusToAppError(response.status.value))
+                return Outcome.Err(classify(response.status.value))
             }
 
             val htmlContent = response.bodyAsText()
@@ -69,6 +77,7 @@ class DualisApiClient(
 
     /** GET [url] and return the response body unparsed, for file downloads. */
     suspend fun getRawBytes(url: String, cookie: String?): Outcome<ByteArray> {
+        blockedByMaintenance()?.let { return it }
         return try {
             Napier.d("Executing GET request for raw bytes to: $url", tag = TAG)
 
@@ -78,7 +87,7 @@ class DualisApiClient(
 
             if (!response.status.isSuccess()) {
                 Napier.e("Request for raw bytes failed with status: ${response.status}", tag = TAG)
-                return Outcome.Err(httpStatusToAppError(response.status.value))
+                return Outcome.Err(classify(response.status.value))
             }
 
             val bytes = response.body<ByteArray>()
@@ -88,5 +97,21 @@ class DualisApiClient(
             Napier.e("Request for raw bytes failed with exception: ${e.message}", e, tag = TAG)
             Outcome.Err(e.toAppError(url))
         }
+    }
+
+    /**
+     * No request while Dualis is in maintenance. Users must not be locked out of their account
+     * because the app kept asking a half-switched-off Dualis; the cached data is shown instead.
+     */
+    private fun blockedByMaintenance(): Outcome.Err? =
+        if (maintenance?.isActive() == true) {
+            Napier.d("Dualis is in maintenance; request not sent", tag = TAG)
+            Outcome.Err(AppError.Maintenance)
+        } else {
+            null
+        }
+
+    private fun classify(code: Int): AppError = httpStatusToAppError(code).also {
+        if (it is AppError.Maintenance) maintenance?.reportDetected()
     }
 }

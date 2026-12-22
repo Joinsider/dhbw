@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,10 +35,12 @@ import androidx.navigation.compose.rememberNavController
 import de.fampopprol.dhbwhorb.data.storage.preferences.ThemeMode
 import de.fampopprol.dhbwhorb.presentation.app.AppIntent
 import de.fampopprol.dhbwhorb.presentation.app.AppStore
+import de.fampopprol.dhbwhorb.domain.model.ServiceStatus
 import de.fampopprol.dhbwhorb.presentation.auth.AuthEffect
 import de.fampopprol.dhbwhorb.presentation.auth.AuthStore
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsIntent
 import de.fampopprol.dhbwhorb.presentation.settings.SettingsStore
+import de.fampopprol.dhbwhorb.ui.components.MaintenanceBanner
 import de.fampopprol.dhbwhorb.ui.navigation.DhbwNavHost
 import de.fampopprol.dhbwhorb.ui.navigation.Route
 import de.fampopprol.dhbwhorb.ui.pages.LoginPage
@@ -109,20 +116,41 @@ fun App(navController: NavHostController = rememberNavController()) {
                     }
 
                     !appState.isLoggedIn -> Column(
-                        modifier = Modifier.fillMaxSize().safeContentPadding(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        modifier = Modifier.fillMaxSize().safeContentPadding()
                     ) {
-                        // No success callback: the auth store emits AuthEffect.LoggedIn and the
-                        // app store decides what that means.
-                        LoginPage(reLoginRequired = appState.reLoginRequired)
+                        MaintenanceBanner(status = appState.serviceStatus)
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            // No success callback: the auth store emits AuthEffect.LoggedIn and the
+                            // app store decides what that means.
+                            LoginPage(reLoginRequired = appState.reLoginRequired)
+                        }
                     }
 
-                    else -> {
+                    else -> Column(modifier = Modifier.fillMaxSize()) {
+                        // The banner takes the status bar itself: the logged-in pages pad for it
+                        // only inside their own scaffold, which now sits below the banner.
+                        MaintenanceBanner(
+                            status = appState.serviceStatus,
+                            modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                        )
+
                         DhbwNavHost(
                             navController = navController,
                             onLogout = { appStore.dispatch(AppIntent.LogoutRequested) },
-                            modifier = Modifier.fillMaxSize().padding(top = 16.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                // With the banner up, the status bar is already padded above it;
+                                // the screens' scaffolds must not pad for it a second time.
+                                .then(
+                                    if (appState.serviceStatus == ServiceStatus.Available) Modifier
+                                    else Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                                )
+                                .padding(top = 16.dp)
                         )
 
                         // A tapped change notification. Acted on here, inside the logged-in branch,

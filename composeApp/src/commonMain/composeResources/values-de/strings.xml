@@ -70,6 +70,15 @@
     <string name="error_unreadable_response">Dualis hat etwas geantwortet, das die App nicht lesen konnte. Möglicherweise wurde das Portal geändert.</string>
     <string name="error_storage">Lokale Daten konnten nicht gelesen oder geschrieben werden.</string>
     <string name="error_unsupported_in_demo">Das ist im Demo-Modus nicht verfügbar.</string>
+    <string name="error_maintenance">Dualis ist gerade im Wartungsmodus. Bitte versuche es später erneut.</string>
+    <string name="maintenance_title">Dualis im Wartungsmodus</string>
+    <string name="maintenance_body_until">Voraussichtlich bis %1$s. Du siehst den zuletzt gespeicherten Stand.</string>
+    <string name="maintenance_body">Dualis ist gerade nicht erreichbar. Du siehst den zuletzt gespeicherten Stand.</string>
+    <string name="maintenance_announced_title">Geplante Dualis-Wartung</string>
+    <string name="maintenance_announced_body_range">Dualis ist von %1$s bis %2$s nicht erreichbar.</string>
+    <string name="maintenance_announced_body_from">Dualis ist ab %1$s nicht erreichbar.</string>
+    <string name="settings_maintenance_check_title">Wartungshinweise</string>
+    <string name="settings_maintenance_check_subtitle">Fragt eine kleine Statusdatei des App-Projekts auf GitHub ab, um geplante Dualis-Wartungen anzukündigen. Es werden keine persönlichen Daten gesendet.</string>
 
     <!-- Timetable -->
     <string name="lecturers">Dozenten</string>

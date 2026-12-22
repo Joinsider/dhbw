@@ -141,9 +141,9 @@ struct RootView: View {
                     .controlSize(.large)
                     .accessibilityLabel(Text("common.loading"))
             } else if model.app.state.isLoggedIn {
-                MainTabView()
+                withMaintenanceNotice { MainTabView() }
             } else {
-                LoginScreen()
+                withMaintenanceNotice { LoginScreen() }
             }
         }
         // One accent for the whole app, chosen in Settings — see Design/Theme.swift and ADR-0002.
@@ -152,6 +152,20 @@ struct RootView: View {
         .environment(\.accentChoice, accent)
         .appColorScheme(colorScheme)
         .animation(.default, value: model.app.state.isLoggedIn)
+    }
+
+    /// Shown on both sign-in and the tabs, but not while the session is still being restored:
+    /// nothing is known about the account yet, and the notice would only flicker.
+    ///
+    /// Stacked above the content rather than attached with `.safeAreaInset`: the tabs' navigation
+    /// bars do not honour an inset set outside their `NavigationStack`, so the banner was drawn
+    /// over the large title and the toolbar.
+    private func withMaintenanceNotice<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            MaintenanceBanner(status: model.app.state.serviceStatus)
+                .padding(.horizontal)
+            content()
+        }
     }
 
     private var accent: AccentChoice {

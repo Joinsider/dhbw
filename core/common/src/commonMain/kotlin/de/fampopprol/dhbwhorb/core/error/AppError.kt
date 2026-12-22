@@ -30,6 +30,16 @@ sealed interface AppError {
     /** Nothing is stored to log in with — the user has to enter credentials. */
     data object NoCredentials : AppError
 
+    /**
+     * Dualis is switched off for maintenance: it answered 503, served a maintenance page, or the
+     * maintenance flag announced a window that is running now.
+     *
+     * Not [Offline], because the user's connection is fine and nothing they do will help; and not
+     * [InvalidCredentials], which is what a maintenance page carrying the login form used to be
+     * read as — two of those in a row closed the automatic login for good.
+     */
+    data object Maintenance : AppError
+
     /** The server answered, but not with success. */
     data class Http(val code: Int) : AppError
 
@@ -63,7 +73,7 @@ sealed interface AppError {
  */
 val AppError.isTransient: Boolean
     get() = when (this) {
-        AppError.Offline, AppError.SessionExpired -> true
+        AppError.Offline, AppError.SessionExpired, AppError.Maintenance -> true
         // 5xx is the server having a bad minute; 4xx is us, and repeating it will not help.
         is AppError.Http -> code >= 500
         is AppError.Storage -> true

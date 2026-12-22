@@ -25,6 +25,7 @@ struct SettingsContentView: View {
     let accent: Binding<AccentChoice>
     let notifications: Binding<Bool>
     let lectureAlerts: Binding<Bool>
+    let maintenanceCheck: Binding<Bool>
     let reminder: Binding<Int32>
     /// Notifications were refused by the system. Shows the inline row with the way out.
     let notificationsDenied: Bool
@@ -68,6 +69,7 @@ struct SettingsContentView: View {
             accountSection
             appearanceSection
             notificationsSection
+            maintenanceSection
             #if os(macOS)
             backgroundSection
             #endif
@@ -173,6 +175,20 @@ struct SettingsContentView: View {
             #else
             Text("settings.lectureAlertsFooter.ios")
             #endif
+        }
+    }
+
+    /// Whether the app asks the published maintenance flag. Its own section, because it is about
+    /// Dualis rather than about notifications, and it works with notifications switched off.
+    @ViewBuilder
+    private var maintenanceSection: some View {
+        Section {
+            Toggle(isOn: maintenanceCheck) {
+                rowLabel("settings.maintenanceCheck.title", systemName: "wrench.and.screwdriver.fill")
+            }
+            .accessibilityIdentifier("settingsMaintenanceCheckToggle")
+        } footer: {
+            Text("settings.maintenanceCheck.footer")
         }
     }
 

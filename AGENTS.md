@@ -359,6 +359,36 @@ session, and `AppStore` watches `autoLoginBlocked` so a running app switches to 
 (`AppState.reLoginRequired` says why). If a *different* account logs in there, the cache is wiped
 first, as on logout.
 
+### Maintenance mode
+`MaintenanceMonitor` (`data/…/status/`) is the `ServiceStatusRepository`: it combines the published
+flag `status/maintenance.json` (fetched from raw.githubusercontent.com, 30 min TTL, kept in
+`PlatformSettings`, so it can be switched off in Settings) with what Dualis answers: a 503
+(`httpStatusToAppError`) or a maintenance page (`MaintenancePageDetector`, asked only about a
+page that is *not* the expected one). Both become `AppError.Maintenance`. `DualisApiClient`,
+`DualisPageGateway` and `AuthenticationService` report detections and recoveries to the same
+instance. Format and test hooks: `documentation/maintenance-status.md`. The test hooks are
+`debug_simulate_maintenance` and `debug_maintenance_flag_url` (a test copy of the flag). The
+published file is checked by `PublishedMaintenanceFlagTest`.
+
+Four rules hang off it:
+* **While the status is `Maintenance`, nothing is sent to Dualis**, not even a manual login.
+  `DualisApiClient` and `AuthenticationService.login` answer `Maintenance` without a request, and
+  `ReAuthenticator` stops *before* it clears the session. A half-switched-off Dualis must not get
+  the chance to lock an account. A detected maintenance lapses after 30 minutes, which is the
+  only way back without the flag; a flag window ends at its `until`.
+* **A rejected automatic login during maintenance is not counted.** That can only happen when the
+  maintenance began during the login. `ReAuthenticator` then returns `Maintenance` instead of
+  calling `AutoLoginGuard.recordRejection()`. Dualis' welcome page carries the login form
+  (`LOGINCHECK`), so a maintenance page used to read as a wrong password.
+* **The detector must not match the advance announcement** on the welcome page ("Geplante
+  Wartungspause", "Scheduled maintenance"), or a wrong password would read as maintenance for the
+  week before. `MaintenancePageDetectorTest` holds that page.
+* **The background check skips Dualis** while the status is `Maintenance` and records
+  `LectureCheckOutcome.MAINTENANCE`; reminders still replan.
+
+`AppState.serviceStatus` carries it to the banner (Compose `MaintenanceBanner`, SwiftUI
+`MaintenanceBanner`), on the login screen and in the app; it survives logout.
+
 ### Expect/Actual
 Used for `getDatabaseBuilder()`, `getPlatform(): PlatformType`, and the two DI entry points
 `dataPlatformModule()` / `servicesPlatformModule()`. Not for anything that needs a constructor
@@ -553,8 +583,8 @@ Compose UI.
 ./gradlew :composeApp:koverXmlReportKmpCoverage
 ./gradlew :composeApp:koverHtmlReportKmpCoverage
 
-# Desktop run with Compose Hot Reload
-./gradlew :composeApp:jvmRun -t
+# Desktop run
+./gradlew :composeApp:run
 
 # Android debug APK
 ./gradlew :androidApp:assembleDebug
@@ -592,6 +622,8 @@ cd iosApp && xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration 
 | `…/data/repository/TimetableRepositoryImpl.kt` | Cache-first strategy (3-day threshold), single-flight per week |
 | `…/data/dualis/remote/services/DualisPageGateway.kt` | Authenticated page fetch with one re-auth retry |
 | `…/data/dualis/remote/session/ReAuthenticator.kt` | Single-flight re-login |
+| `…/data/status/MaintenanceMonitor.kt` | Maintenance status: published flag plus Dualis' own answers |
+| `status/maintenance.json` | The published maintenance flag; edit and push to `main` to announce a window |
 | `…/core/error/Outcome.kt`, `…/core/error/AppError.kt` | The error channel |
 | `…/data/storage/credentials/CredentialsInstallGuard.kt` | Drops credentials that outlived the installation that stored them |
 | `services/…/notifications/LectureChangeMonitor.kt` | What changed in the timetable: two speeds, and the pairing that recognises a move |
