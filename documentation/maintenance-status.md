@@ -81,4 +81,22 @@ maintenance without touching the flag:
 - **Android (debug build)**: write `debug_simulate_maintenance` = `true` into the
   `dualis_settings` shared preferences, for example with `adb shell run-as`.
 
-Alternatively, point a test build at another file through `MaintenanceFlagClient(url = …)`.
+To try a real flag file before it goes to `main`, set `debug_maintenance_flag_url` the same way
+to the URL of a test copy, for example one served locally:
+
+```bash
+jwebserver -b 127.0.0.1 -p 8765 -d /path/to/folder-with-maintenance.json
+```
+
+with `debug_maintenance_flag_url` = `http://127.0.0.1:8765/maintenance.json`. The app then fetches
+that file through the same code path as the published one. A plain `http://` URL works on the
+desktop. On iOS and Android, cleartext may be refused by the platform, so use an `https://` URL there.
+
+The stored copy remembers which URL it came from. Setting or removing the key therefore drops the
+copy and fetches again on the next check, so a test flag never outlives the test. Restart the
+app, or switch Settings → "Wartungshinweise" off and on, to fetch at once.
+
+`status/maintenance.json` itself is read by `PublishedMaintenanceFlagTest` (`:data:desktopTest`).
+It fails CI when the file does not parse, a window has a time without an offset or ends before
+it starts, or a message lacks `de`/`en` or is longer than 300 characters. The app would ignore
+or cut such a file without anyone noticing.

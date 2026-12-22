@@ -30,7 +30,7 @@ import io.ktor.http.isSuccess
  */
 open class MaintenanceFlagClient(
     private val client: HttpClient,
-    private val url: String = DEFAULT_URL,
+    private val defaultUrl: String = DEFAULT_URL,
 ) {
     companion object {
         private const val TAG = "MaintenanceFlagClient"
@@ -45,8 +45,12 @@ open class MaintenanceFlagClient(
         private const val USER_AGENT = "DHBW-Horb-App (https://github.com/Joinsider/dhbw; KMP)"
     }
 
-    /** The flag's JSON text, already checked to parse — a broken file is an error, not a flag. */
-    open suspend fun fetch(): Outcome<String> = try {
+    /**
+     * The flag's JSON text, already checked to parse — a broken file is an error, not a flag.
+     * [url] is the published file unless a test points the app elsewhere
+     * ([MaintenanceMonitor.KEY_FLAG_URL]).
+     */
+    open suspend fun fetch(url: String = defaultUrl): Outcome<String> = try {
         val response = client.get(url) {
             header(HttpHeaders.UserAgent, USER_AGENT)
             header(HttpHeaders.Accept, "application/json")

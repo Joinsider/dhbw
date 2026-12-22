@@ -30,9 +30,12 @@ class MaintenanceMonitorTest {
     ) : MaintenanceFlagClient(HttpClient(MockEngine { respond("", HttpStatusCode.OK) })) {
         var calls = 0
             private set
+        var lastUrl: String? = null
+            private set
 
-        override suspend fun fetch(): Outcome<String> {
+        override suspend fun fetch(url: String): Outcome<String> {
             calls++
+            lastUrl = url
             return result
         }
     }
@@ -217,6 +220,36 @@ class MaintenanceMonitorTest {
             ServiceStatus.Maintenance(at("2027-01-10T18:00:00Z"), "Wartung bis 18 Uhr", detected = false),
             monitor.status.value,
         )
+    }
+
+    @Test
+    fun aTestUrl_isFetchedInsteadOfThePublishedFlag() = runTest {
+        settings.setString(MaintenanceMonitor.KEY_FLAG_URL, "http://localhost:8765/maintenance.json")
+        client.result = Outcome.Ok(MAINTENANCE_NOW)
+        val monitor = monitor()
+
+        monitor.refresh()
+
+        assertEquals("http://localhost:8765/maintenance.json", client.lastUrl)
+        assertTrue(monitor.status.value is ServiceStatus.Maintenance)
+    }
+
+    @Test
+    fun removingTheTestUrl_dropsTheTestFlag_evenWhenThePublishedOneCannotBeFetched() = runTest {
+        settings.setString(MaintenanceMonitor.KEY_FLAG_URL, "http://localhost:8765/maintenance.json")
+        client.result = Outcome.Ok(MAINTENANCE_NOW)
+        val monitor = monitor()
+        monitor.refresh()
+        assertTrue(monitor.status.value is ServiceStatus.Maintenance)
+
+        // Within the time to live, and the published flag is a 404 — the test copy still goes.
+        settings.remove(MaintenanceMonitor.KEY_FLAG_URL)
+        client.result = Outcome.Err(AppError.Http(404))
+        monitor.refresh()
+
+        assertEquals(2, client.calls)
+        assertEquals(MaintenanceFlagClient.DEFAULT_URL, client.lastUrl)
+        assertEquals(ServiceStatus.Available, monitor.status.value)
     }
 
     // --- detection from Dualis' own answers ----------------------------------------------------

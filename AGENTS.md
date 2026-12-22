@@ -366,7 +366,9 @@ flag `status/maintenance.json` (fetched from raw.githubusercontent.com, 30 min T
 (`httpStatusToAppError`) or a maintenance page (`MaintenancePageDetector`, asked only about a
 page that is *not* the expected one). Both become `AppError.Maintenance`. `DualisApiClient`,
 `DualisPageGateway` and `AuthenticationService` report detections and recoveries to the same
-instance. Format and test hooks: `documentation/maintenance-status.md`.
+instance. Format and test hooks: `documentation/maintenance-status.md`. The test hooks are
+`debug_simulate_maintenance` and `debug_maintenance_flag_url` (a test copy of the flag). The
+published file is checked by `PublishedMaintenanceFlagTest`.
 
 Four rules hang off it:
 * **While the status is `Maintenance`, nothing is sent to Dualis**, not even a manual login.

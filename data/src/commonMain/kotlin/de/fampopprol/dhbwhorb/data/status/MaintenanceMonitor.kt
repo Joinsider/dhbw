@@ -50,6 +50,18 @@ class MaintenanceMonitor(
         internal const val KEY_FETCHED_AT = "maintenance_flag_fetched_at"
         internal const val KEY_ENABLED = "maintenance_check_enabled"
 
+        /** Where the stored flag came from, so a copy from another URL is never used. */
+        internal const val KEY_FLAG_SOURCE = "maintenance_flag_source"
+
+        /**
+         * Fetches the flag from this URL instead of the published file, for trying a flag in a
+         * debug build before it goes to `main`. Set by hand — see
+         * `documentation/maintenance-status.md`.
+         */
+        const val KEY_FLAG_URL = "debug_maintenance_flag_url"
+
+        private const val DEFAULT_SOURCE = "default"
+
         /**
          * Pretends Dualis is in maintenance, for trying the banner and the guards without an
          * outage. No switch in the UI; set by hand — see `documentation/maintenance-status.md`.
@@ -101,15 +113,30 @@ class MaintenanceMonitor(
     override suspend fun refresh(force: Boolean) {
         if (isStatusCheckEnabled()) {
             mutex.withLock {
+                val url = settings.getStringOrNull(KEY_FLAG_URL)?.trim()?.takeIf { it.isNotEmpty() }
+                val source = url ?: DEFAULT_SOURCE
+                val sourceChanged = settings.getStringOrNull(KEY_FLAG_SOURCE) != source
+                if (sourceChanged) {
+                    // A test flag must not outlive the test, and the published flag must not be
+                    // mistaken for the test one: a copy from another URL is dropped, not kept as
+                    // "the last good copy".
+                    settings.remove(KEY_FLAG)
+                    settings.remove(KEY_FETCHED_AT)
+                }
                 val fetchedAt = settings.getStringOrNull(KEY_FETCHED_AT)?.toLongOrNull() ?: 0L
-                if (force || clock() - fetchedAt >= FLAG_TTL.inWholeMilliseconds) fetchFlag()
+                if (force || sourceChanged || clock() - fetchedAt >= FLAG_TTL.inWholeMilliseconds) {
+                    fetchFlag(url, source)
+                }
             }
         }
         recompute()
     }
 
-    private suspend fun fetchFlag() {
-        when (val result = flagClient.fetch()) {
+    private suspend fun fetchFlag(url: String?, source: String) {
+        if (url != null) Napier.i("Maintenance flag from $url instead of the published one", tag = TAG)
+        val result = if (url != null) flagClient.fetch(url) else flagClient.fetch()
+        settings.setString(KEY_FLAG_SOURCE, source)
+        when (result) {
             is Outcome.Ok -> {
                 settings.setString(KEY_FLAG, result.value)
                 settings.setString(KEY_FETCHED_AT, clock().toString())
@@ -128,6 +155,7 @@ class MaintenanceMonitor(
             // Switched off means nothing from the flag is used any more, not even the last copy.
             settings.remove(KEY_FLAG)
             settings.remove(KEY_FETCHED_AT)
+            settings.remove(KEY_FLAG_SOURCE)
         }
         recompute()
     }
