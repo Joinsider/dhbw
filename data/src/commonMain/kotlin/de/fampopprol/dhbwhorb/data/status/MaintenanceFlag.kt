@@ -82,11 +82,12 @@ internal object MaintenanceFlagParser {
      */
     fun pick(message: Map<String, String>, language: String): String? {
         val text = message[language] ?: message["en"] ?: message["de"] ?: message.values.firstOrNull()
+            ?: return null
         return text
-            ?.filter { it == '\n' || !it.isISOControl() }
-            ?.trim()
-            ?.take(MAX_MESSAGE_LENGTH)
-            ?.takeIf { it.isNotEmpty() }
+            .filter { it == '\n' || !it.isISOControl() }
+            .trim()
+            .take(MAX_MESSAGE_LENGTH)
+            .takeIf { it.isNotEmpty() }
     }
 
     private const val MAX_MESSAGE_LENGTH = 300
