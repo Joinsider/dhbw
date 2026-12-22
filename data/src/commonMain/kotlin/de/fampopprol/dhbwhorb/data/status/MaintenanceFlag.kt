@@ -81,8 +81,8 @@ internal object MaintenanceFlagParser {
      * it can then put in front of users is a sentence, never a link or markup.
      */
     fun pick(message: Map<String, String>, language: String): String? {
-        val text = message[language] ?: message["en"] ?: message["de"] ?: message.values.firstOrNull()
-            ?: return null
+        val preferred = listOf(language, "en", "de").mapNotNull { message[it] }
+        val text = (preferred + message.values).firstOrNull() ?: return null
         return text
             .filter { it == '\n' || !it.isISOControl() }
             .trim()
