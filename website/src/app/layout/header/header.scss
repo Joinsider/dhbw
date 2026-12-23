@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: block;
+  background: rgb(0 0 0 / 85%);
+  backdrop-filter: blur(14px);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+}
+
+.brand,
+nav,
+nav a {
+  display: flex;
+  align-items: center;
+}
+
+.brand {
+  gap: 0.65rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+
+nav {
+  gap: clamp(0.9rem, 2.5vw, 2rem);
+
+  a {
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}
+
+.skip {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--black);
+
+  &:not(:focus) {
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 40rem) {
+  .brand span,
+  .github span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

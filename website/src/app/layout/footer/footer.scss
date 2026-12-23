@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  padding-block: 3rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}

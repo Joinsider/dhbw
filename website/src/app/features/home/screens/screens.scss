@@ -1,0 +1,71 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+section {
+  padding-top: var(--section);
+}
+
+.phones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 5vw, 5rem);
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+
+figure {
+  max-width: 21rem;
+
+  &:nth-child(1) app-phone {
+    rotate: -2.5deg;
+  }
+
+  &:nth-child(2) {
+    margin-top: 6rem;
+
+    app-phone {
+      rotate: 1.5deg;
+    }
+  }
+
+  &:nth-child(3) {
+    margin-top: 2rem;
+
+    app-phone {
+      rotate: 4deg;
+    }
+  }
+}
+
+figcaption {
+  margin-top: 2.25rem;
+
+  p {
+    color: var(--muted);
+  }
+}
+
+h3 {
+  margin-bottom: 0.35rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+@media (max-width: 48rem) {
+  .phones {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4.5rem;
+  }
+
+  figure {
+    max-width: 18rem;
+
+    &:nth-child(n) {
+      margin-top: 0;
+    }
+
+    &:nth-child(2) {
+      justify-self: end;
+    }
+  }
+}

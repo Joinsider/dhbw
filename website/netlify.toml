@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Netlify reads this file because the site's base directory is `website`.
+[build]
+  command = "npm run release:update && npm run build"
+  publish = "dist/website/browser"
+  # Skip builds for pushes that do not touch the website. A build hook always builds, and so
+  # does a first or cache-less build, where Netlify sets both refs to the same commit.
+  ignore = "[ -z \"$INCOMING_HOOK_TITLE\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# German browsers land on the German page. The language switch sets the `nf_lang` cookie, which
+# Netlify prefers over the browser's language, so choosing English sticks.
+[[redirects]]
+  from = "/"
+  to = "/de/"
+  status = 302
+  force = true
+  conditions = { Language = ["de"] }
+
+[[redirects]]
+  from = "/en/*"
+  to = "/:splat"
+  status = 301
+
+[[redirects]]
+  from = "/de/*"
+  to = "/de/404/index.html"
+  status = 404
+
+[[redirects]]
+  from = "/*"
+  to = "/404/index.html"
+  status = 404
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

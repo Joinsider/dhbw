@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Rebuild Website
+
+# The website links the files of the latest release, and it looks them up when it is built. So a
+# release has to trigger a build on Netlify.
+on:
+  # Not `release: published`, for the reason given in deploy-pages.yml. No code is checked out here.
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
+    workflows: ["Build and Release Multi-Platform Packages"]
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    permissions: {}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: Call the Netlify build hook
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -z "$NETLIFY_BUILD_HOOK" ]; then
+            echo "::warning::NETLIFY_BUILD_HOOK is not set, so the website keeps showing the previous release."
+            exit 0
+          fi
+          curl -fsS --retry 3 -X POST -d '{}' "$NETLIFY_BUILD_HOOK?trigger_title=release"

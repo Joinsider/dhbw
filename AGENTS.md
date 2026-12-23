@@ -185,6 +185,15 @@ database file in the App Group container, nothing else. That means:
   `$(AppIdentifierPrefix)de.fampopprol.dhbw` first. No access group is named in code — see
   `AppleSecureStorage`.
 
+### The website (`website/`)
+
+https://dhbw.joinside.de is an Angular app that is fully prerendered and hosted on Netlify. It has
+nothing to do with the Gradle build. Each language is a build of its own (`@angular/localize`):
+English at `/`, German at `/de/`. A new or changed text needs its German version in
+`src/locale/messages.de.json`, or the build fails. Version and file links come from
+`src/app/core/release.json`, written before each build by `scripts/update-release.mjs`; the
+`Rebuild Website` workflow triggers that build after a release. See `website/README.md`.
+
 ### macOS is the SwiftUI app, built from the same target
 
 The Mac app is not a second Compose app. It is the SwiftUI target in `iosApp/`, which is one

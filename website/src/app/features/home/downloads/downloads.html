@@ -1,0 +1,39 @@
+<section id="download" class="wrap" aria-labelledby="download-title">
+  <h2 id="download-title" class="headline">
+    <span i18n="@@downloads.headline">Get the app</span>
+  </h2>
+  <p class="lead" i18n="@@downloads.lead">
+    Free on every platform. You need a Dualis account of DHBW Stuttgart, Campus Horb.
+  </p>
+
+  <ul>
+    @for (platform of platforms; track platform.id) {
+      <li>
+        <div class="platform">
+          <h3><app-icon [name]="platform.icon" />{{ platform.name }}</h3>
+          <p>{{ platform.requirement }}</p>
+        </div>
+        <div class="ways">
+          <div class="channels">
+            @for (channel of platform.channels; track channel.label) {
+              <a class="button" [href]="channel.href">{{ channel.label }}</a>
+            }
+          </div>
+          @if (platform.note) {
+            <p>{{ platform.note }}</p>
+          }
+          @for (command of platform.commands; track command.text) {
+            <div>
+              <p>{{ command.intro }}</p>
+              <app-command [text]="command.text" />
+            </div>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+
+  <p class="all">
+    <a [href]="links.releases" i18n="@@downloads.all">All releases and checksums on GitHub</a>
+  </p>
+</section>

@@ -18,6 +18,26 @@ updates:
     reviewers:
       - "Joinsider"
 
+  - package-ecosystem: "npm"
+    directory: "/website"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    target-branch: "main"
+    groups:
+      # Angular packages only work together at the same version.
+      angular:
+        patterns:
+          - "@angular/*"
+          - "angular-eslint"
+          - "typescript"
+    reviewers:
+      - "Joinsider"
+
   # Actions are pinned to commit SHAs; Dependabot moves the SHA and the version comment together.
   - package-ecosystem: "github-actions"
     directory: "/"

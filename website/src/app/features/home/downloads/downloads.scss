@@ -1,0 +1,82 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+section {
+  padding-block: var(--section) 4rem;
+}
+
+.lead {
+  margin-top: 1.5rem;
+}
+
+ul {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 1.25rem 3rem;
+  padding-block: 2rem;
+  border-top: 1px solid var(--line);
+}
+
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+li p {
+  color: var(--muted);
+}
+
+.platform p {
+  margin-top: 0.25rem;
+}
+
+// minmax(0, …) lets long commands scroll inside their box instead of widening the page.
+.ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.25rem;
+
+  > p {
+    max-width: 38rem;
+  }
+
+  div > p {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.all {
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+
+  a {
+    text-underline-offset: 0.25em;
+
+    &:hover {
+      color: var(--lecture);
+    }
+  }
+}
+
+@media (max-width: 48rem) {
+  li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

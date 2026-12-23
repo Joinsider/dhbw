@@ -1,6 +1,6 @@
 # Maintainer: Joinsider <public@joinside.de>
 pkgname=horb-studenten-app-git
-pkgver=2.0.5
+pkgver=3.1.1
 pkgrel=1
 pkgdesc='Horb Studenten App - Desktop application for students in Horb using Dualis'
 arch=('x86_64' 'aarch64')
@@ -13,10 +13,10 @@ optdepends=(
 )
 makedepends=('java-environment=21' 'jdk21-openjdk' 'git')
 provides=('horb-studenten-app')
-# Up to 3.0.7 this package was dhbw-next-git. `replaces` lets pacman and the AUR helpers move
-# an existing installation over; `conflicts` keeps the two from being installed side by side.
-conflicts=('horb-studenten-app' 'dhbw-next' 'dhbw-next-git')
-replaces=('dhbw-next' 'dhbw-next-git')
+# Up to 3.0.7 this package was dhbw-next-git. That name lives on in dhbw-next-git/ as an empty package
+# that depends on this one, because AUR helpers ignore `replaces`. So neither `replaces` nor
+# `conflicts` may name dhbw-next here: the empty package could not be installed next to this one.
+conflicts=('horb-studenten-app')
 source=("${pkgname%-git}::git+https://github.com/Joinsider/dhbw.git")
 sha256sums=('SKIP')
 

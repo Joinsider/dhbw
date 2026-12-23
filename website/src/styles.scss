@@ -1,0 +1,155 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+@use '@fontsource-variable/schibsted-grotesk/wght.css';
+
+:root {
+  --black: #000;
+  --panel: #14100f;
+  --line: #2e2624;
+  --ink: #fbf4f2;
+  --muted: #b3a5a1;
+  --red: #e2001a;
+  // The colour of a lecture block in the app, with its text colour.
+  --lecture: #ffb4a8;
+  --on-lecture: #5c0008;
+
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --section: clamp(6rem, 14vw, 12rem);
+  --display: clamp(2.6rem, 8.2vw, 7.25rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--black);
+  color: var(--ink);
+  font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+// The tilted phones reach past the edge on purpose.
+main {
+  overflow-x: clip;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lecture);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.wrap {
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+// Section headline: the second line steps to the right, as if moved to the next slot.
+.headline {
+  font-size: var(--display);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+
+  > span {
+    display: block;
+  }
+
+  > span + span {
+    margin-left: 1.1em;
+  }
+
+  @media (max-width: 40rem) {
+    > span + span {
+      margin-left: 0.4em;
+    }
+  }
+}
+
+.lead {
+  max-width: 34rem;
+  color: var(--muted);
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 550;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    border-color: var(--muted);
+  }
+}
+
+.button-primary {
+  border-color: var(--red);
+  background: var(--red);
+
+  &:hover {
+    border-color: #f5142e;
+    background: #f5142e;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

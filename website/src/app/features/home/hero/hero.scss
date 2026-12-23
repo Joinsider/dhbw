@@ -1,0 +1,194 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  min-height: min(52rem, calc(100svh - 4rem));
+  padding-block: 2rem 4rem;
+}
+
+h1 {
+  font-size: clamp(2.9rem, 5.9vw, 5.6rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+
+  span {
+    display: block;
+    white-space: nowrap;
+  }
+}
+
+.lead {
+  margin-block: 1.75rem 2rem;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0.6rem;
+  max-width: 32rem;
+
+  .button {
+    white-space: nowrap;
+    font-size: 0.9375rem;
+  }
+
+  .main {
+    grid-column: 1 / -1;
+    min-height: 3.4rem;
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+}
+
+.version {
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+
+  a {
+    text-underline-offset: 0.25em;
+    text-decoration-color: var(--line);
+
+    &:hover {
+      color: var(--ink);
+    }
+  }
+}
+
+.stage {
+  position: relative;
+  height: 46rem;
+}
+
+app-phone {
+  position: absolute;
+  width: 19.5rem;
+}
+
+.front {
+  top: 1.5rem;
+  left: 26%;
+  rotate: 7deg;
+}
+
+.back {
+  top: 7rem;
+  left: 62%;
+  rotate: 15deg;
+  opacity: 0.55;
+}
+
+.block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  padding: 0.7em 0.85em;
+  border-radius: 0.55em;
+  background: var(--lecture);
+  color: var(--on-lecture);
+  line-height: 1.3;
+  animation: lift 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+
+  b {
+    font-weight: 750;
+  }
+}
+
+.b1 {
+  top: 5%;
+  left: 6%;
+  width: 7.2em;
+  height: 6.4em;
+  font-size: 1.15rem;
+  rotate: -9deg;
+}
+
+.b2 {
+  top: 45%;
+  left: 0;
+  width: 6.4em;
+  height: 5.6em;
+  font-size: 0.95rem;
+  rotate: 5deg;
+  animation-delay: 0.1s;
+}
+
+.b3 {
+  top: 78%;
+  left: 12%;
+  width: 7em;
+  height: 6.2em;
+  font-size: 1.3rem;
+  rotate: -5deg;
+  animation-delay: 0.2s;
+}
+
+.b4 {
+  top: 0;
+  left: 88%;
+  width: 6.4em;
+  height: 5.6em;
+  font-size: 0.9rem;
+  rotate: 16deg;
+  animation-delay: 0.15s;
+}
+
+// Each block starts where it would sit in the timetable on the phone.
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translate(9rem, 3rem) rotate(12deg) scale(0.45);
+  }
+}
+
+@media (max-width: 60rem) {
+  section {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 3rem;
+  }
+
+  .stage {
+    width: min(100%, 34rem);
+    height: 40rem;
+    margin-inline: auto;
+  }
+
+  app-phone {
+    width: 16.5rem;
+  }
+
+  .front {
+    left: 20%;
+  }
+
+  .b4 {
+    display: none;
+  }
+}
+
+@media (max-width: 30rem) {
+  .actions {
+    grid-template-columns: 1fr 1fr;
+
+    .button:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .stage {
+    height: 34rem;
+  }
+
+  app-phone {
+    width: 14rem;
+  }
+
+  .block {
+    scale: 0.8;
+  }
+}
