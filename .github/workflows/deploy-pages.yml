@@ -247,7 +247,7 @@ jobs:
           sed -i "s|__BASE_URL__|$BASE_URL|g" public/index.html
 
       - name: Generate directory listings
-        uses: gacts/directory-listing@dbce3ff489d0e8689b0c45c6a63fe28b2a23ca66 # v1.0.6
+        uses: gacts/directory-listing@aa61588599077453e214abaefde62cae5a0c61df # v1.1.0
         with:
           target: public
           ignore: |
@@ -258,7 +258,7 @@ jobs:
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: 'public'
 
