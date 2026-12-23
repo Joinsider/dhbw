@@ -1,0 +1,62 @@
+<section class="wrap" aria-labelledby="changes-title">
+  <h2 id="changes-title" class="headline">
+    <span i18n="@@changes.headline1">Lecture moved?</span>
+    <span i18n="@@changes.headline2">You will know.</span>
+  </h2>
+
+  <div class="layout">
+    <div class="text">
+      <p class="lead" i18n="@@changes.lead">
+        The app compares your timetable with Dualis in the background and notifies you when
+        something changes. The history keeps every change you were told about. If you like, it also
+        reminds you before each lecture.
+      </p>
+
+      <div class="kinds" role="group" i18n-aria-label="@@changes.group" aria-label="Try a change">
+        @for (kind of kinds; track kind.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="kind === selected()"
+            (click)="selected.set(kind)"
+          >
+            {{ kind.label }}
+          </button>
+        }
+      </div>
+
+      <div class="notification" role="status">
+        <img src="favicon.svg" alt="" width="40" height="40" />
+        <div>
+          <strong>{{ selected().title }}</strong>
+          <p>{{ selected().body }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="week" aria-hidden="true">
+      @for (day of days; track $index) {
+        <span class="day" [style.grid-column]="$index + 2">{{ day }}</span>
+      }
+      <div class="hours">
+        @for (hour of hours; track hour) {
+          <span>{{ hour }}</span>
+        }
+      </div>
+      <div class="grid">
+        @for (lecture of lectures(); track lecture.id) {
+          <div
+            class="lecture"
+            [class.changed]="lecture.changed"
+            [class.cancelled]="lecture.cancelled"
+            [style.left]="lecture.column * 20 + '%'"
+            [style.top]="lecture.top"
+            [style.height]="lecture.height"
+          >
+            <b>{{ lecture.name }}</b>
+            <span>{{ lecture.room }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</section>

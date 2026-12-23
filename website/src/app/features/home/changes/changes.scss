@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+section {
+  padding-block: var(--section) 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 2.25rem 1.25rem;
+
+  button {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: none;
+    font-weight: 550;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--muted);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--lecture);
+      background: var(--lecture);
+      color: var(--on-lecture);
+    }
+  }
+}
+
+.notification {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 26rem;
+  padding: 1rem 1.15rem;
+  border-radius: 1.35rem;
+  background: #241d1b;
+  rotate: -1.5deg;
+
+  img {
+    flex: none;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+}
+
+.week {
+  display: grid;
+  grid-template-columns: 2rem repeat(5, minmax(0, 1fr));
+  grid-template-rows: auto 28rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.day {
+  grid-row: 1;
+  padding-bottom: 0.6rem;
+}
+
+.hours {
+  grid-area: 2 / 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+
+  span {
+    margin-top: -0.75em;
+  }
+}
+
+.grid {
+  position: relative;
+  grid-area: 2 / 2 / 3 / -1;
+  background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 12.5%);
+}
+
+.lecture {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: calc(20% - 0.35rem);
+  padding: 0.5rem 0.6rem;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #3a2624;
+  color: #d9aaa3;
+  line-height: 1.35;
+  transition:
+    left 0.55s cubic-bezier(0.3, 0.9, 0.3, 1),
+    top 0.55s cubic-bezier(0.3, 0.9, 0.3, 1),
+    background-color 0.3s;
+
+  &.changed {
+    z-index: 1;
+    background: var(--lecture);
+    color: var(--on-lecture);
+  }
+
+  &.cancelled {
+    background: transparent;
+    outline: 2px dashed var(--lecture);
+    outline-offset: -2px;
+    color: var(--lecture);
+    text-decoration: line-through;
+  }
+}
+
+@media (max-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .week {
+    grid-template-rows: auto 24rem;
+    font-size: 0.8125rem;
+  }
+
+  .lecture {
+    padding: 0.35rem 0.4rem;
+  }
+}

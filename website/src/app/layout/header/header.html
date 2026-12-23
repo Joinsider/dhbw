@@ -1,0 +1,21 @@
+<a class="skip" [href]="home + '#content'" i18n="@@nav.skip">Skip to content</a>
+<div class="wrap bar">
+  <a class="brand" [href]="home">
+    <img src="favicon.svg" alt="" width="28" height="28" />
+    <span>Horb Studenten App</span>
+  </a>
+  <nav i18n-aria-label="@@nav.label" aria-label="Main">
+    <a
+      [href]="language.pathOf(other)"
+      [attr.hreflang]="other"
+      [attr.lang]="other"
+      (click)="language.remember(other)"
+      >{{ other === 'de' ? 'Deutsch' : 'English' }}</a
+    >
+    <a class="github" [href]="links.repository">
+      <app-icon name="github" />
+      <span>GitHub</span>
+    </a>
+    <a [href]="home + '#download'" i18n="@@nav.download">Download</a>
+  </nav>
+</div>

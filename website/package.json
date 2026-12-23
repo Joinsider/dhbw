@@ -1,0 +1,47 @@
+{
+  "name": "horb-studenten-app-website",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "start:de": "ng serve --configuration de",
+    "build": "ng build",
+    "test": "ng test --no-watch",
+    "lint": "ng lint",
+    "format": "prettier --write src scripts",
+    "i18n:extract": "ng extract-i18n",
+    "release:update": "node scripts/update-release.mjs"
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/localize": "^22.3.4",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/platform-server": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@angular/ssr": "^22.3.2",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.12.0",
+    "angular-eslint": "^22.9.0",
+    "eslint": "^10.17.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.0.0"
+  },
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  }
+}

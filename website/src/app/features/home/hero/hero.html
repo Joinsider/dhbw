@@ -1,0 +1,48 @@
+<section class="wrap">
+  <div class="copy">
+    <h1>
+      <span i18n="@@hero.headline1">Campus Horb</span>
+      <span i18n="@@hero.headline2">in one app.</span>
+    </h1>
+    <p class="lead" i18n="@@hero.lead">
+      Timetable, grades and documents from Dualis, plus the canteen menu. It tells you when a
+      lecture changes and still shows your week when you are offline.
+    </p>
+
+    <div class="actions">
+      <a class="button button-primary main" [href]="primary().href">{{ primary().label }}</a>
+      <a class="button" [href]="links.appStore"><app-icon name="apple" />App Store</a>
+      <a class="button" [href]="links.googlePlay"><app-icon name="play" />Google Play</a>
+      <a class="button" [href]="links.microsoftStore"><app-icon name="windows" />Microsoft Store</a>
+    </div>
+
+    <p class="version">
+      <a [href]="links.releases" i18n="@@hero.version"
+        >Version {{ release.version }} from {{ release.publishedAt | date: 'longDate' }}</a
+      >
+    </p>
+  </div>
+
+  <div class="stage">
+    <app-phone
+      class="back"
+      screen="grades"
+      i18n-alt="@@hero.gradesAlt"
+      alt="Grades screen with overall average, credits and a chart of the semester averages"
+    />
+    <app-phone
+      class="front"
+      screen="timetable"
+      [priority]="true"
+      i18n-alt="@@hero.timetableAlt"
+      alt="Timetable screen showing a week of lectures with their rooms"
+    />
+    <!-- Lecture blocks that came loose from the timetable behind them. -->
+    <div class="blocks" aria-hidden="true">
+      <span class="block b1"><b>PROG1</b>A1.01</span>
+      <span class="block b2"><b>MATH1</b>B2.05</span>
+      <span class="block b3"><b>WEB</b>D1.08</span>
+      <span class="block b4"><b>NETZ</b>D2.11</span>
+    </div>
+  </div>
+</section>

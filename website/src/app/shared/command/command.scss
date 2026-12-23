@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2024 Joinside <suitor-fall-life@duck.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+:host {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+pre {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.85rem 1rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+button {
+  flex: none;
+  min-width: 5.5rem;
+  padding: 0.85rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--lecture);
+  font-size: 0.9375rem;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
