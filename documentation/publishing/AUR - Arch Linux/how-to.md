@@ -1,59 +1,59 @@
-Looking at your [releases page](https://github.com/Joinsider/dhbw-next/releases), I can see the version numbering is inconsistent (v1.1.0 is actually older than v1.0.6). Here's how the AUR workflow works for `-git` packages and what you need to know:[1]
+# Publishing to the AUR
 
-### How `-git` Packages Work on AUR
+There are two AUR packages, and both are maintained in this repository:
 
-**Initial Push** - When you first push your PKGBUILD to the AUR, the `pkgver` value in the PKGBUILD is just a placeholder. Set it to something like `pkgver=1.0.6` initially.[2][3]
+| AUR package | Files | Purpose |
+|---|---|---|
+| `horb-studenten-app-git` | `packaging/aur/` | The app, built from the current source |
+| `dhbw-next-git` | `packaging/aur/dhbw-next-git/` | Empty; moves installations of the old name over |
 
-**User Installation** - When users install your package, `makepkg` automatically runs the `pkgver()` function, which fetches the latest git commit and generates the actual version number (like `1.0.6.r15.g366767b`).[3][2]
+## Why the old package stays
 
-**Version Display on AUR** - The AUR webpage will show whatever version is in your `.SRCINFO` file, which only updates when you manually push changes to the AUR repository. This is intentional and **not a problem**.[3]
+The app was called `dhbw-next-git` up to 3.0.7. `yay` and `paru` look up every installed AUR package by
+its name and ignore `replaces`, so a new package alone never reaches the users of the old one. The old
+package therefore gets one last version that contains nothing and depends on `horb-studenten-app-git`.
+The next `yay -Syu` installs the new app and removes the files of the old one.
 
-**Automatic Updates for Users** - AUR helpers like `yay` and `paru` can detect updates to `-git` packages when run with `--devel` flag (e.g., `yay -Syu --devel`). They track commit hashes and automatically rebuild when new commits are detected.[4][3]
+Do not request a deletion or a merge of `dhbw-next-git` while there may be users who have not upgraded:
+once the name is gone from the AUR, they are no longer moved over. For the same reason
+`horb-studenten-app-git` must not list `dhbw-next` in `conflicts` or `replaces`.
 
-### What You Should NOT Do
+## Publishing
 
-According to the AUR guidelines, **do not commit mere `pkgver` bumps for VCS packages**. This means:[1][3]
-- Don't update the PKGBUILD just because you pushed new commits to GitHub
-- Don't change `pkgver` or `pkgrel` when only the upstream git has new commits
-- The AUR page showing an "outdated" version is **expected behavior** for `-git` packages
+This needs an AUR account with your SSH key. Arch Linux is not needed as long as the committed
+`.SRCINFO` files match the PKGBUILDs. **Push the new package first**, because the old one depends on it.
 
-### When You SHOULD Update the AUR
-
-Only push updates to your AUR repository when:[5][2][3]
-- Dependencies change (new or removed packages in `depends`, `makedepends`, etc.)
-- Build process changes (modifications to `build()` or `package()` functions)
-- Source URL changes
-- Package metadata changes (description, URL, conflicts, etc.)
-- The PKGBUILD is broken and needs fixes
-
-When you do update, increment `pkgrel` by 1 and regenerate `.SRCINFO`:
+Run from the root of this repository, on an up-to-date `main`:
 
 ```bash
-# After editing PKGBUILD
-makepkg --printsrcinfo > .SRCINFO
+REPO="$PWD"
+
+git clone ssh://aur@aur.archlinux.org/horb-studenten-app-git.git /tmp/aur-new
+cp "$REPO"/packaging/aur/{PKGBUILD,.SRCINFO} /tmp/aur-new/
+cd /tmp/aur-new
 git add PKGBUILD .SRCINFO
-git commit -m "Update dependencies" # meaningful message
-git push
+git commit -m "Initial import, renamed from dhbw-next-git"
+git push origin HEAD:master
+
+git clone ssh://aur@aur.archlinux.org/dhbw-next-git.git /tmp/aur-old
+cp "$REPO"/packaging/aur/dhbw-next-git/{PKGBUILD,.SRCINFO,dhbw-next-git.install} /tmp/aur-old/
+cd /tmp/aur-old
+git add PKGBUILD .SRCINFO dhbw-next-git.install
+git commit -m "Renamed to horb-studenten-app-git, now a transitional package"
+git push origin HEAD:master
 ```
 
-### How Users Get Updates
+The first clone warns about an empty repository. That is expected: the push creates the package.
 
-**Daily/regular git commits**: Users run `yay -Syu --devel` or `paru -Sua --devel`[4][3]
+## Later changes
 
-**PKGBUILD changes**: Users get notified through normal `yay -Syu` workflow[2]
+New commits or releases of the app need no push. `pkgver()` works out the version during the build, and
+users get it with `yay -Syu --devel`. Push only when the PKGBUILD itself changes: raise `pkgrel`,
+regenerate `.SRCINFO` and copy both files again. On a machine without Arch:
 
-### Summary
-
-For your situation: Push your PKGBUILD once with `pkgver=1.0.6`. Users will automatically get the latest git version when they install. You only need to update the AUR repository when you change the build process, dependencies, or fix issues - not for every git commit you make.[1][2][3]
-
-[1](https://github.com/Joinsider/dhbw-next/releases)
-[2](https://bbs.archlinux.org/viewtopic.php?id=298464)
-[3](https://www.reddit.com/r/archlinux/comments/z3gjz0/how_does_aur_page_update_to_actual_version_of_git/)
-[4](https://forum.endeavouros.com/t/suggestion-of-packages-for-the-endeavouros-repo/21905?page=2)
-[5](https://wiki.archlinux.org/title/VCS_package_guidelines)
-[6](https://github.com/AladW/aurutils/issues/227)
-[7](https://blog.ja-ke.tech/2020/04/29/aur-pkgbuild-update.html)
-[8](https://github.com/watzon/aur-packages)
-[9](https://github.com/Jguer/yay/issues/2390)
-[10](https://github.com/arch4edu/aur-auto-update)
-[11](https://bbs.archlinux.org/viewtopic.php?id=159899)
+```bash
+cd packaging/aur
+podman run --rm --platform linux/amd64 -v "$PWD:/pkg:ro" docker.io/library/archlinux:base-devel \
+  bash -c 'useradd -m b && cp /pkg/PKGBUILD /home/b && su - b -c "makepkg --printsrcinfo"' \
+  > /tmp/SRCINFO && mv /tmp/SRCINFO .SRCINFO
+```
