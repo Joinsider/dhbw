@@ -39,7 +39,7 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm test
       - run: npm run build
